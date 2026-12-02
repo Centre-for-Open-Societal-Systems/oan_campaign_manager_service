@@ -26,6 +26,8 @@ from frappe import _
 
 SETTINGS = "OAN Campaigns Settings"
 SETTINGS_ENV = "OAN_CAMPAIGNS_SETTINGS"
+IAM_SERVICE_DOCTYPE = "OAN IAM Service"
+IAM_SERVICES_ENV = "OAN_IAM_SERVICES"
 SECRET_ENVS = {
 	"keycloak_client_secret": "OAN_CAMPAIGNS_KEYCLOAK_CLIENT_SECRET",
 	"master_data_token": "OAN_CAMPAIGNS_MASTER_DATA_TOKEN",
@@ -55,7 +57,38 @@ def campaign_values() -> dict:
 	return values
 
 
+def sync_iam_services() -> None:
+	"""Create or update the `OAN IAM Service` rows given as a JSON list in $OAN_IAM_SERVICES."""
+	entries = json.loads(os.environ.get(IAM_SERVICES_ENV) or "[]")
+	if not entries:
+		return
+	meta = frappe.get_meta(IAM_SERVICE_DOCTYPE)
+	for entry in entries:
+		key = entry.get("key")
+		if not key:
+			frappe.throw(_("Every entry of {0} needs a `key`.").format(IAM_SERVICES_ENV))
+		doc = (
+			frappe.get_doc(IAM_SERVICE_DOCTYPE, key)
+			if frappe.db.exists(IAM_SERVICE_DOCTYPE, key)
+			else frappe.new_doc(IAM_SERVICE_DOCTYPE)
+		)
+		for fieldname, value in entry.items():
+			if fieldname == "default_roles":
+				doc.set("default_roles", [{"role": role} for role in value or []])
+			elif meta.has_field(fieldname):
+				doc.set(fieldname, value)
+			else:
+				frappe.throw(
+					_("{0}[{1}]: {2} has no field `{3}`.").format(
+						IAM_SERVICES_ENV, key, IAM_SERVICE_DOCTYPE, fieldname
+					)
+				)
+		doc.save(ignore_permissions=True)
+	frappe.logger("oan_campaigns").info(f"{IAM_SERVICE_DOCTYPE}: {len(entries)} row(s) written")
+
+
 def sync() -> None:
+	sync_iam_services()
 	values = campaign_values()
 	if values:
 		doc = frappe.get_single(SETTINGS)
