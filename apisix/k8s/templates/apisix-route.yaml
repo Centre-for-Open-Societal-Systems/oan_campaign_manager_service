@@ -22,7 +22,6 @@ spec:
       paths:
       - /v1/campaign-areas
       - /v1/campaign-areas/sync
-      - /v1/campaign-notifications
       - /v1/campaign-settings
       - /v1/campaign-sponsors
       - /v1/campaign-statistics
@@ -452,8 +451,6 @@ spec:
       - /v1/campaign-areas/*
       - /v1/campaign-messages
       - /v1/campaign-messages/*
-      - /v1/campaign-notifications
-      - /v1/campaign-notifications/*
       - /v1/campaign-settings
       - /v1/campaign-settings/*
       - /v1/campaign-sponsors

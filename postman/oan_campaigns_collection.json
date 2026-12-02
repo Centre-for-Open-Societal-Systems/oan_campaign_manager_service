@@ -107,7 +107,7 @@
             "url": "{{base_url}}/api/v1/campaigns",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"campaign_name\": \"Kebele invitation, test\",\n  \"purpose\": \"Invitation\",\n  \"audience\": \"Farmers\",\n  \"bot_link\": \"https://bot.example.invalid/start\",\n  \"max_parts\": 1,\n  \"message_en\": \"Join the OAN bot: {bot_link}\",\n  \"message_am\": \"ወደ OAN ቦት ይግቡ: {bot_link}\",\n  \"area_woredas\": [\n    \"{{woreda_code}}\"\n  ]\n}",
+              "raw": "{\n  \"campaign_name\": \"Kebele invitation, test\",\n  \"purpose\": \"Invitation\",\n  \"audience\": \"Farmers\",\n  \"bot_link\": \"https://bot.example.invalid/start\",\n  \"max_parts\": 1,\n  \"message_en\": \"Join the OAN bot: {bot_link}\",\n  \"message_am\": \"ወደ OAN ቦት ይግቡ: {bot_link}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -148,7 +148,7 @@
             "url": "{{base_url}}/api/v1/campaigns/{{campaign}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"campaign_name\": \"Kebele invitation, test\",\n  \"purpose\": \"Invitation\",\n  \"audience\": \"Farmers\",\n  \"bot_link\": \"https://bot.example.invalid/start\",\n  \"max_parts\": 1,\n  \"message_en\": \"Join the OAN bot: {bot_link}\",\n  \"message_am\": \"ወደ OAN ቦት ይግቡ: {bot_link}\",\n  \"area_woredas\": [\n    \"{{woreda_code}}\"\n  ]\n}",
+              "raw": "{\n  \"campaign_name\": \"Kebele invitation, test\",\n  \"purpose\": \"Invitation\",\n  \"audience\": \"Farmers\",\n  \"bot_link\": \"https://bot.example.invalid/start\",\n  \"max_parts\": 1,\n  \"message_en\": \"Join the OAN bot: {bot_link}\",\n  \"message_am\": \"ወደ OAN ቦት ይግቡ: {bot_link}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -528,20 +528,6 @@
               }
             },
             "description": "Preview both messages"
-          }
-        },
-        {
-          "name": "Notifications",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/v1/campaign-notifications",
-            "description": "For the bell, newest first, from the last 30 days: `waiting_for_approval` (Campaign Approvers: campaigns made by someone else), and for the maker `started_sending`, `campaign_paused` and `campaign_rejected`. Built from the campaigns' current state; nothing is stored."
           }
         }
       ]
