@@ -14,7 +14,8 @@
 # - oan-frappe-common-db (key `password`): the database root password the create-site job uses
 # - oan-campaigns-secrets (keys `keycloak_client_secret`, `master_data_token`, `event_token`),
 #   each optional: a missing key keeps the database value
-# - oan-campaigns-messaging (key `token`): the OAN Messaging caller token. Optional.
+# - oan-campaigns-messaging (keys `client_secret`, `client_key`, `callback_secret`,
+#   `telegram_bot_token`): 8028 SMS gateway & Telegram bot secrets. Optional.
 # - oan-campaigns-sentry (key `dsn`): Sentry DSN. Optional.
 
 secrets:
@@ -60,12 +61,13 @@ campaignsSettings:
 campaignsSecret:
   name: oan-campaigns-secrets
 
-# Fields of `OAN Messaging Settings` (the connector), written by the same Job.
+# Fields of `OAN Messaging Settings`, written by the same Job.
 messagingSettings:
-  enabled: 1
-  base_url: "https://oan-messaging.{{ .Values.global.baseDomain }}"
+  enabled: 0
+  base_url: ""
 
-# Secret with the OAN Messaging caller token (key `token`). Empty name: none from Kubernetes.
+# Secret with the 8028 SMS gateway & Telegram bot secrets (keys `client_secret`, `client_key`,
+# `callback_secret`, `telegram_bot_token`), each optional. Empty name: none from Kubernetes.
 messagingSecret:
   name: oan-campaigns-messaging
 

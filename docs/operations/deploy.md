@@ -29,7 +29,7 @@ and the site name.
 | `frappe.persistence.worker.storageClass`                                                                                 | a ReadWriteMany class (the other OAN Frappe services use `nfs-csi`)                                                             |
 | `frappe.jobs.createSite.siteName`, `frappe.nginx.environment.frappeSiteNameHeader`, `frappe.siteConfig.values.host_name` | the site's public host                                                                                                          |
 | `campaignsSettings.*`                                                                                                    | beneficiary API, DA backend (DA Services prefix), Master Data, Bot Services, the service-account client id, the public bot link |
-| `messagingSettings.base_url`                                                                                             | OAN Messaging's HTTPS address                                                                                                   |
+| `messagingSettings.base_url`                                                                                             | 8028 SMS gateway's HTTPS address (when `messagingSettings.enabled: 1`)                                                          |
 | gateway `hosts`, `siteName`, `web.healthCheck.host`, `corsOriginRegexes`                                                 | the API's public host and the portal's origin                                                                                   |
 
 ### 2. Create the Secrets (once per environment, by hand, never in Git)
@@ -39,14 +39,16 @@ In namespace `campaigns`:
 | Secret                    | Keys                                                                         | Used for                                                                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `oan-campaigns-secrets`   | `keycloak_client_secret`, `master_data_token`, `event_token` (each optional) | the service account that reads people and areas; the Master Data token when the Geo API is used; the registration event token |
-| `oan-campaigns-messaging` | `token`                                                                      | the OAN Messaging caller token of this app                                                                                    |
+| `oan-campaigns-messaging` | `client_secret`, `client_key`, `callback_secret`, `telegram_bot_token` (each optional) | 8028 SMS gateway credentials and Telegram bot token for `oan_messaging_service`                                               |
 | `oan-campaigns-sentry`    | `dsn`                                                                        | optional                                                                                                                      |
 
 ```bash
 kubectl -n campaigns create secret generic oan-campaigns-secrets \
   --from-literal=keycloak_client_secret='<from Keycloak>' \
   --from-literal=event_token='<a long random value shared with the registries>'
-kubectl -n campaigns create secret generic oan-campaigns-messaging --from-literal=token='<from the OAN Messaging operator>'
+kubectl -n campaigns create secret generic oan-campaigns-messaging \
+  --from-literal=client_secret='<from 8028>' \
+  --from-literal=callback_secret='<random shared secret>'
 ```
 
 `ci/deploy-helm.sh` copies `oan-frappe-common-db` (the database root password) from the
@@ -55,8 +57,7 @@ once and keeps them.
 
 ### 3. Register the app with the services it calls
 
-- **OAN Messaging**: a caller for this app with channel SMS and purpose `broadcast` (campaign
-  messages may have up to three SMS parts). Its token goes into `oan-campaigns-messaging`.
+- **8028 SMS gateway**: configure `messagingSettings.enabled: 1`, `messagingSettings.base_url`, and the 8028 credentials in `oan-campaigns-messaging` (`oan_messaging_service` sends directly to 8028).
 - **Keycloak**: a confidential client with the client-credentials grant (the service account),
   allowed to read the beneficiary API, the DA backend's staff-by-area route and Master Data.
 - **Bot Services**: the app reads `GET /links/counts` for the linked counts.

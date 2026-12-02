@@ -3,9 +3,9 @@ Writes campaignsSettings (`OAN Campaigns Settings`) and messagingSettings (`OAN 
 into the DB of the site on every install and upgrade, the way the other OAN Frappe service charts
 seed their settings. Nothing goes into site_config.json.
 
-The Secret holds both after tpl, so hosts follow global.baseDomain. The campaigns secrets and the
-messaging token come from the Secrets campaignsSecret and messagingSecret name; each key is
-optional, and a missing one keeps the DB value. The Job waits until create-site has installed
+The Secret holds both after tpl, so hosts follow global.baseDomain. The campaigns and messaging
+secrets come from the Secrets campaignsSecret and messagingSecret name; each key is optional,
+and a missing one keeps the DB value. The Job waits until create-site has installed
 oan_campaigns, then runs oan_campaigns.site_settings.sync. The site-config job migrates at the same
 time, so a failed run is retried: a field added in this release exists only once that migrate is done.
 
@@ -100,12 +100,14 @@ spec:
         {{- end }}
         {{- end }}
         {{- if $messagingSecret.name }}
-        - name: OAN_MESSAGING_TOKEN
+        {{- range $env, $key := dict "OAN_MESSAGING_CLIENT_SECRET" "client_secret" "OAN_MESSAGING_CLIENT_KEY" "client_key" "OAN_MESSAGING_CALLBACK_SECRET" "callback_secret" "OAN_MESSAGING_TELEGRAM_BOT_TOKEN" "telegram_bot_token" }}
+        - name: {{ $env }}
           valueFrom:
             secretKeyRef:
               name: {{ $messagingSecret.name }}
-              key: token
+              key: {{ $key }}
               optional: true
+        {{- end }}
         {{- end }}
         volumeMounts:
         - name: sites-dir
