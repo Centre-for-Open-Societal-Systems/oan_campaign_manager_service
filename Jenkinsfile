@@ -122,20 +122,7 @@ pipeline {
     }
 
     stage('Deploy gateway') {
-      when {
-        beforeAgent true
-        anyOf {
-          branch 'staging'
-          allOf {
-            branch 'develop'
-            anyOf {
-              changeset 'apisix/**'
-              changeset 'openapi/**'
-              changeset 'helm/environments/dev/oan-campaigns-gateway.yaml'
-            }
-          }
-        }
-      }
+      when { beforeAgent true; anyOf { branch 'develop'; branch 'staging' } }
       agent { label 'oan-ci-deploy' }
       options { timeout(time: 15, unit: 'MINUTES') }
       steps {
