@@ -90,6 +90,7 @@ frappe:
 
   # FRAPPE_STREAM_LOGGING sends frappe.logger output to stdout for the cluster log collector.
   nginx:
+    replicaCount: 1
     resources:
       requests:
         cpu: 50m
