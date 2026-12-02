@@ -236,10 +236,11 @@ def invite(
 	return queue_row(doc, row, text, now, phone=phone)
 
 
-def queue_row(doc, row, text: dict, now: datetime | None, phone: str | None = None) -> str:
+def queue_row(doc, row, text: dict, now: datetime | None, phone: str | None = None, settings=None) -> str:
 	"""Queue the SMS of one Pending row. The phone comes from the caller, or from the row
 	(a held event), and is cleared from the row once the SMS is queued."""
 	phone = phone or row.phone
+	lang = resolve_language(row.language, settings)
 	message = queue_sms(
 		recipient=phone,
 		text=text["text"],
@@ -248,12 +249,13 @@ def queue_row(doc, row, text: dict, now: datetime | None, phone: str | None = No
 		reference_doctype=RECIPIENT,
 		reference_name=row.name,
 		event="campaign",
-		language=LANGUAGE_CODES[resolve_language(row.language)],
+		language=LANGUAGE_CODES[lang],
 	)
 	if message:
 		row.db_set(
 			{
 				"state": "Queued",
+				"language": lang,
 				"oan_message": message,
 				"sms_parts": text["parts"],
 				"queued_at": now or now_datetime(),

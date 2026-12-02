@@ -345,15 +345,29 @@ def daily(campaign: str, area_codes: list[str]) -> list[dict]:
 	"""Per day the SMS were queued (East Africa Time): queued and delivered."""
 	if not area_codes:
 		return []
+	from frappe.query_builder.functions import Coalesce
+
 	codes = [c for c in area_codes if c != NO_AREA]
-	status_col = "m.status" if frappe.get_meta("OAN Message").has_field("status") else "m.oan_status"
-	rows = frappe.db.sql(
-		f"""select r.queued_at, {status_col} as oan_status from `tabCampaign Recipient` r
-		left join `tabOAN Message` m on m.name = r.oan_message
-		where r.campaign = %(campaign)s and coalesce(r.oan_message, '') != ''
-		and (r.area_code in %(codes)s or (%(none)s = 1 and coalesce(r.area_code, '') = ''))""",
-		{"campaign": campaign, "codes": tuple(codes) or ("",), "none": 1 if NO_AREA in area_codes else 0},
-		as_dict=True,
+	r_dt = frappe.qb.DocType("Campaign Recipient")
+	m_dt = frappe.qb.DocType("OAN Message")
+	status_field = (
+		m_dt.status.as_("oan_status")
+		if frappe.get_meta("OAN Message").has_field("status")
+		else m_dt.oan_status
+	)
+	area_cond = r_dt.area_code.isin(codes) if codes else None
+	if NO_AREA in area_codes:
+		none_cond = Coalesce(r_dt.area_code, "") == ""
+		area_cond = (area_cond | none_cond) if area_cond is not None else none_cond
+	rows = (
+		frappe.qb.from_(r_dt)
+		.left_join(m_dt)
+		.on(m_dt.name == r_dt.oan_message)
+		.select(r_dt.queued_at, status_field)
+		.where(r_dt.campaign == campaign)
+		.where(Coalesce(r_dt.oan_message, "") != "")
+		.where(area_cond)
+		.run(as_dict=True)
 	)
 	days: dict[str, list[int]] = defaultdict(lambda: [0, 0])
 	for r in rows:

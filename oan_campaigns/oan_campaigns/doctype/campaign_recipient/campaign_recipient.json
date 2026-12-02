@@ -44,7 +44,7 @@
    "fieldname": "language",
    "fieldtype": "Select",
    "label": "Language",
-   "options": "English\nAmharic",
+   "options": "\nEnglish\nAmharic",
    "in_list_view": 1
   },
   {

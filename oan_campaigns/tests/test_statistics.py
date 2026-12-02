@@ -167,7 +167,7 @@ class TestRollup(StatisticsTestBase):
 		self.recipient(name, None, oan_status="sent")
 		statistics.rollup_campaign(name)
 		self.assertEqual(self.row(name, W3).events_only, 1)
-		self.assertEqual(self.row(name, statistics.NO_WOREDA).sent, 1)
+		self.assertEqual(self.row(name, statistics.NO_AREA).sent, 1)
 		# The waves never read those rows: the always-on campaign is not completed.
 		settings = frappe.get_single("OAN Campaigns Settings")
 		self.assertIn(
