@@ -21,7 +21,7 @@ echo "=== Deploying ${RELEASE} ${IMMUTABLE_TAG} to ${DEPLOY_ENV}, namespace ${NS
 
 # The database root password the create-site job uses, copied from the frappe-common release
 # (the shared PostgreSQL of the OAN clusters). Skipped when that namespace does not exist.
-if kubectl get namespace frappe-common >/dev/null 2>&1; then
+if kubectl -n frappe-common get secret oan-frappe-common-db >/dev/null 2>&1; then
   kubectl -n "${NS}" create secret generic oan-frappe-common-db \
     --from-literal=password="$(kubectl -n frappe-common get secret oan-frappe-common-db -o jsonpath='{.data.password}' | base64 -d)" \
     --dry-run=client -o yaml | kubectl apply -f -
