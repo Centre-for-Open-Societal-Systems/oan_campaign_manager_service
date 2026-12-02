@@ -37,7 +37,7 @@ pipeline {
   environment {
     AWS_REGION          = 'ap-south-1'
     FRAPPE_PATH         = 'https://github.com/frappe/frappe'
-    FRAPPE_BRANCH       = 'v16.56.0'
+    FRAPPE_BRANCH       = 'version-16'
     ECR_REPO            = 'eoan/oan-campaigns/campaigns-service'
     CAMPAIGNS_NAMESPACE = 'campaigns'
     AUTH_REPO           = 'https://github.com/Centre-for-Open-Societal-Systems/oan_auth_service.git'
@@ -52,7 +52,7 @@ pipeline {
       when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
         script {
-          def version = sh(returnStdout: true, script: "sed -n 's/^__version__ = \"\\(.*\\)\"/\\1/p' oan_campaigns/__init__.py").trim()
+          def version = sh(returnStdout: true, script: "sed -n 's/^version:[[:space:]]*//p' init.yaml").trim()
           env.IMMUTABLE_TAG = "${version}-${env.BRANCH_NAME}.${env.BUILD_NUMBER}"
           env.DEPLOY_ENV = env.BRANCH_NAME == 'staging' ? 'staging' : 'dev'
           echo "branch=${env.BRANCH_NAME} tag=${env.IMMUTABLE_TAG} env=${env.DEPLOY_ENV}"
