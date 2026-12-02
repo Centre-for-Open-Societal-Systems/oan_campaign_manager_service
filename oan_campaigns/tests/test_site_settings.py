@@ -20,7 +20,11 @@ class TestSiteSettings(unittest.TestCase):
 		patcher = mock.patch.dict("os.environ")
 		patcher.start()
 		self.addCleanup(patcher.stop)
-		for name in (site_settings.SETTINGS_ENV, *site_settings.SECRET_ENVS.values()):
+		for name in (
+			site_settings.SETTINGS_ENV,
+			site_settings.IAM_SERVICES_ENV,
+			*site_settings.SECRET_ENVS.values(),
+		):
 			os.environ.pop(name, None)
 		self.commit = mock.patch.object(frappe.db, "commit")
 		self.commit.start()
@@ -56,3 +60,25 @@ class TestSiteSettings(unittest.TestCase):
 
 	def test_nothing_set_writes_nothing(self):
 		self.assertEqual(site_settings.campaign_values(), {})
+
+	def test_writes_iam_services(self):
+		os.environ[site_settings.IAM_SERVICES_ENV] = json.dumps(
+			[
+				{
+					"key": "staff",
+					"label": "Staff",
+					"enabled": 1,
+					"sort_order": 10,
+					"base_url": "https://staff-iam.example.invalid",
+					"provider_id": 1,
+					"issuer": "https://keycloak.example.invalid/realms/staff",
+					"client_id": "staff-portal",
+					"application": "oan-campaigns-ui",
+				}
+			]
+		)
+		with mock.patch("oan_messaging_service.site_settings.sync_settings"):
+			site_settings.sync()
+		doc = frappe.get_doc(site_settings.IAM_SERVICE_DOCTYPE, "staff")
+		self.assertEqual(doc.base_url, "https://staff-iam.example.invalid")
+		self.assertEqual(doc.application, "oan-campaigns-ui")

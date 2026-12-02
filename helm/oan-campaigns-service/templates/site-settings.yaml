@@ -26,6 +26,7 @@ metadata:
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 type: Opaque
 stringData:
+  iam_services.json: {{ tpl (toJson (default list .Values.iamServices)) . | quote }}
   campaigns_settings.json: {{ tpl (toJson (default dict .Values.campaignsSettings)) . | quote }}
   messaging_settings.json: {{ tpl (toJson (default dict .Values.messagingSettings)) . | quote }}
 ---
@@ -73,6 +74,11 @@ spec:
         env:
         - name: SITE_NAME
           value: {{ required "frappe.jobs.createSite.siteName is required" .Values.frappe.jobs.createSite.siteName | quote }}
+        - name: OAN_IAM_SERVICES
+          valueFrom:
+            secretKeyRef:
+              name: {{ $fullname }}-site-settings
+              key: iam_services.json
         - name: OAN_CAMPAIGNS_SETTINGS
           valueFrom:
             secretKeyRef:

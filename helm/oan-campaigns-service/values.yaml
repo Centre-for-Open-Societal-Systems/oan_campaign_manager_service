@@ -29,6 +29,19 @@ global:
   # Domain of the environment; hosts in the settings below are built from it (tpl).
   baseDomain: ""
 
+# Login options of the portal: one `OAN IAM Service` row each, written into the DB by the
+# site-settings Job on every install and upgrade (oan_campaigns.site_settings.sync).
+iamServices:
+- key: staff
+  label: Staff
+  enabled: 1
+  sort_order: 10
+  base_url: "https://staff-iam.{{ .Values.global.baseDomain }}"
+  provider_id: 1
+  issuer: "https://keycloak.{{ .Values.global.baseDomain }}/realms/staff"
+  client_id: staff-portal
+  application: oan-campaigns-ui
+
 # Fields of `OAN Campaigns Settings`, written into the DB by the site-settings Job on every install
 # and upgrade (oan_campaigns.site_settings.sync). Field names are the DocType's; values are
 # templates. Empty values are skipped, so the DB keeps what it has. Secrets never go here.
