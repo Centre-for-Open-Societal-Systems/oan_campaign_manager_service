@@ -9,8 +9,9 @@ Run by the Helm chart's site-settings Job on every install and upgrade:
 * Secrets, each from its own variable, each optional (a missing one keeps the database value):
   ``OAN_CAMPAIGNS_KEYCLOAK_CLIENT_SECRET``, ``OAN_CAMPAIGNS_MASTER_DATA_TOKEN``,
   ``OAN_CAMPAIGNS_EVENT_TOKEN``. They are never logged.
-* ``OAN_MESSAGING_SETTINGS`` and ``OAN_MESSAGING_TOKEN``: passed to the connector's own sync
-  (``oan_messaging_service.site_settings.sync_settings``).
+* ``OAN_MESSAGING_SETTINGS`` and ``OAN_MESSAGING_CLIENT_SECRET`` / ``OAN_MESSAGING_CLIENT_KEY`` /
+  ``OAN_MESSAGING_CALLBACK_SECRET`` / ``OAN_MESSAGING_TELEGRAM_BOT_TOKEN``: passed to
+  ``oan_messaging_service.site_settings.sync_settings``.
 
 An unknown field name, or a secret field named in the JSON, stops the sync with an error, so a
 typo in the values file cannot pass silently.
