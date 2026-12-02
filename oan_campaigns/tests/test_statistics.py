@@ -40,9 +40,9 @@ class StatisticsTestBase(CampaignTestBase):
 			zone = frappe.db.get_value("OAN Area", code, "parent_oan_area")
 			row = frappe.get_doc(
 				{
-					"doctype": "Campaign Woreda",
+					"doctype": "Campaign Target Area",
 					"campaign": campaign,
-					"woreda_code": code,
+					"area_code": code,
 					"zone": zone,
 					"region": frappe.db.get_value("OAN Area", zone, "parent_oan_area"),
 					"wave_order": order,
@@ -70,28 +70,41 @@ class StatisticsTestBase(CampaignTestBase):
 		if not no_phone:
 			message = f"OANMSG-ST-{n:05d}"
 			doc = frappe.new_doc("OAN Message")
-			doc.update(
-				{
-					"name": message,
-					"recipient": f"+251900000{n % 1000:03d}",
-					"text": "test",
-					"purpose": "broadcast",
-					"source_reference": f"campaign:{campaign}:woreda:{woreda}:{n}",
-					"state": state,
-					"oan_status": oan_status,
-					"attempts": attempts,
-					"oan_failure_code": code,
-					"oan_provider_status": provider,
-					"error_code": error_code,
-				}
-			)
+			values = {
+				"name": message,
+				"recipient": f"+251900000{n % 1000:03d}",
+				"text": "test",
+				"purpose": "broadcast",
+				"source_reference": f"campaign:{campaign}:woreda:{woreda}:{n}",
+				"attempts": attempts,
+			}
+			if doc.meta.has_field("status"):
+				values.update(
+					{
+						"channel": "SMS",
+						"status": "Failed" if state in ("rejected", "conflict") else (oan_status or "Queued"),
+						"failure_code": code or error_code,
+						"provider_status": provider,
+					}
+				)
+			else:
+				values.update(
+					{
+						"state": state,
+						"oan_status": oan_status,
+						"oan_failure_code": code,
+						"oan_provider_status": provider,
+						"error_code": error_code,
+					}
+				)
+			doc.update(values)
 			doc.db_insert()
 		frappe.get_doc(
 			{
 				"doctype": "Campaign Recipient",
 				"name": f"CR-ST-{n:05d}",
 				"campaign": campaign,
-				"woreda_code": woreda,
+				"area_code": woreda,
 				"person_reference": f"FR-ST-{n:05d}",
 				"language": "Amharic",
 				"state": "No Phone" if no_phone else "Queued",
@@ -102,7 +115,7 @@ class StatisticsTestBase(CampaignTestBase):
 		).db_insert()
 
 	def row(self, campaign, code):
-		return frappe.get_doc("Campaign Woreda", {"campaign": campaign, "woreda_code": code})
+		return frappe.get_doc("Campaign Target Area", {"campaign": campaign, "area_code": code})
 
 	def fixture(self):
 		name = self.campaign()
@@ -139,7 +152,10 @@ class TestRollup(StatisticsTestBase):
 
 	def test_a_second_roll_up_replaces_the_counts(self):
 		name = self.fixture()
-		frappe.db.set_value("OAN Message", {"oan_failure_code": "E205"}, "oan_status", "delivered")
+		if frappe.get_meta("OAN Message").has_field("status"):
+			frappe.db.set_value("OAN Message", {"failure_code": "E205"}, "status", "delivered")
+		else:
+			frappe.db.set_value("OAN Message", {"oan_failure_code": "E205"}, "oan_status", "delivered")
 		statistics.rollup_campaign(name)
 		w1 = self.row(name, W1)
 		self.assertEqual((w1.failed, w1.delivered), (2, 2))
@@ -151,7 +167,7 @@ class TestRollup(StatisticsTestBase):
 		self.recipient(name, None, oan_status="sent")
 		statistics.rollup_campaign(name)
 		self.assertEqual(self.row(name, W3).events_only, 1)
-		self.assertEqual(self.row(name, statistics.NO_WOREDA).sent, 1)
+		self.assertEqual(self.row(name, statistics.NO_AREA).sent, 1)
 		# The waves never read those rows: the always-on campaign is not completed.
 		settings = frappe.get_single("OAN Campaigns Settings")
 		self.assertIn(
@@ -181,9 +197,7 @@ class TestFilters(StatisticsTestBase):
 		self.assertEqual(get(name, region=R1)["totals"]["delivered"], 4)
 		self.assertEqual(get(name, region=R2)["totals"]["delivered"], 1)
 		zone = get(name, zones=[Z1])
-		self.assertEqual(
-			([r["woreda_code"] for r in zone["rows"]], zone["totals"]["delivered"]), ([W1, W2], 2)
-		)
+		self.assertEqual(([r["area_code"] for r in zone["rows"]], zone["totals"]["delivered"]), ([W1, W2], 2))
 		self.assertEqual(get(name, zones=f'["{Z2}"]')["totals"]["delivered"], 2)  # as the page sends it
 		self.assertEqual(get(name, zones=[Z1], woredas=[W2])["totals"]["delivered"], 1)
 		self.assertEqual(sum(d["delivered"] for d in get(name, zones=[Z2])["daily"]), 2)
@@ -272,7 +286,7 @@ class TestAccessAndExport(StatisticsTestBase):
 		statistics.export_woredas(name, zones=[Z1])
 		self.assertEqual(frappe.response["type"], "download")
 		lines = frappe.response["filecontent"].splitlines()
-		self.assertTrue(lines[0].startswith("woreda_code,woreda,zone,state,skipped,targeted"))
+		self.assertTrue(lines[0].startswith("area_code,woreda,zone,state,skipped,targeted"))
 		self.assertTrue(lines[-1].startswith("TOTAL"))
 		statistics.export_usage()
 		self.assertTrue(

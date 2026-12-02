@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 
 EDITABLE = ("Draft", "Rejected")
-PLAN_FIELDS = ("campaign", "woreda_code", "wave_order")
+PLAN_FIELDS = ("campaign", "area_code", "wave_order")
 # Written only by the waves and the statistics roll-up; nobody edits them by hand.
 COUNT_FIELDS = (
 	"targeted",
@@ -22,9 +22,9 @@ COUNT_FIELDS = (
 )
 
 
-class CampaignWoreda(Document):
+class CampaignTargetArea(Document):
 	def validate(self):
-		"""The plan (which woredas, in which order) changes only while the campaign can be
+		"""The plan (which areas, in which order) changes only while the campaign can be
 		edited, or through the plan code itself (expansion, the area sync). Counts are
 		kept as the waves and the roll-up wrote them."""
 		if self.is_new():

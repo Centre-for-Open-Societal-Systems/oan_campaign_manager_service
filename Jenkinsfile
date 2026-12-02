@@ -42,14 +42,14 @@ pipeline {
     CAMPAIGNS_NAMESPACE = 'campaigns'
     AUTH_REPO           = 'https://github.com/Centre-for-Open-Societal-Systems/oan_auth_service.git'
     AUTH_BRANCH         = 'develop'
-    CONNECTOR_REPO      = 'github.com/Centre-for-Open-Societal-Systems/oan_messaging_service.git'
+    CONNECTOR_REPO      = 'https://github.com/Centre-for-Open-Societal-Systems/oan_messaging_service.git'
     CONNECTOR_BRANCH    = 'develop'
-    CAMPAIGNS_REPO      = 'github.com/dineshriyer/oan_campaigns.git'
+    CAMPAIGNS_REPO      = 'https://github.com/Centre-for-Open-Societal-Systems/oan_campaign_manager_service.git'
   }
 
   stages {
     stage('Resolve') {
-      when { anyOf { branch 'main'; branch 'staging' } }
+      when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
         script {
           def version = sh(returnStdout: true, script: "sed -n 's/^__version__ = \"\\(.*\\)\"/\\1/p' oan_campaigns/__init__.py").trim()
@@ -61,51 +61,47 @@ pipeline {
     }
 
     stage('Build and push image') {
-      when { anyOf { branch 'main'; branch 'staging' } }
+      when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
-        withCredentials([
-          string(credentialsId: 'AWS_ACCOUNT_ID', variable: 'AWS_ACCOUNT_ID'),
-          usernamePassword(credentialsId: 'oan-campaigns-git', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN'),
-        ]) {
-          sh '''#!/usr/bin/env bash
-            set -euo pipefail
-            REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-            IMAGE_URI="${REGISTRY}/${ECR_REPO}"
-            COMMIT="$(git rev-parse HEAD)"
+        sh '''#!/usr/bin/env bash
+          set -euo pipefail
+          AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          case "${AWS_ACCOUNT_ID}" in *[!0-9]*|'') exit 1 ;; esac
+          test "${#AWS_ACCOUNT_ID}" = 12
+          REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          IMAGE_URI="${REGISTRY}/${ECR_REPO}"
+          COMMIT="$(git rev-parse HEAD)"
 
-            # apps.json goes to the build as a BuildKit secret: the token is used to clone and is
-            # not kept in any image layer. The file is removed at the end.
-            umask 077
-            APPS_JSON="$(mktemp)"
-            trap 'rm -f "${APPS_JSON}"' EXIT
-            python3 -c 'import json, os, sys; a = "https://%s:%s@" % (os.environ["GIT_USER"], os.environ["GIT_TOKEN"]); json.dump([{"url": os.environ["AUTH_REPO"], "branch": os.environ["AUTH_BRANCH"]}, {"url": a + os.environ["CONNECTOR_REPO"], "branch": os.environ["CONNECTOR_BRANCH"]}, {"url": a + os.environ["CAMPAIGNS_REPO"], "branch": os.environ["BRANCH_NAME"]}], open(sys.argv[1], "w"))' "${APPS_JSON}"
+          umask 077
+          APPS_JSON="$(mktemp)"
+          trap 'rm -f "${APPS_JSON}"' EXIT
+          python3 -c 'import json, os, sys; json.dump([{"url": os.environ["AUTH_REPO"], "branch": os.environ["AUTH_BRANCH"]}, {"url": os.environ["CONNECTOR_REPO"], "branch": os.environ["CONNECTOR_BRANCH"]}, {"url": os.environ["CAMPAIGNS_REPO"], "branch": os.environ["BRANCH_NAME"]}], open(sys.argv[1], "w"))' "${APPS_JSON}"
 
-            rm -rf frappe_docker
-            git clone --depth 1 https://github.com/frappe/frappe_docker.git frappe_docker
-            ( cd frappe_docker && DOCKER_BUILDKIT=1 docker buildx build \
-                --build-arg FRAPPE_PATH="${FRAPPE_PATH}" \
-                --build-arg FRAPPE_BRANCH="${FRAPPE_BRANCH}" \
-                --secret id=apps_json,src="${APPS_JSON}" \
-                --label org.opencontainers.image.revision="${COMMIT}" \
-                --tag "${IMAGE_URI}:${IMMUTABLE_TAG}" \
-                --tag "${IMAGE_URI}:${BRANCH_NAME}-latest" \
-                --file images/layered/Containerfile \
-                --load . )
+          rm -rf frappe_docker
+          git clone --depth 1 https://github.com/frappe/frappe_docker.git frappe_docker
+          ( cd frappe_docker && DOCKER_BUILDKIT=1 docker buildx build \
+              --build-arg FRAPPE_PATH="${FRAPPE_PATH}" \
+              --build-arg FRAPPE_BRANCH="${FRAPPE_BRANCH}" \
+              --secret id=apps_json,src="${APPS_JSON}" \
+              --label org.opencontainers.image.revision="${COMMIT}" \
+              --tag "${IMAGE_URI}:${IMMUTABLE_TAG}" \
+              --tag "${IMAGE_URI}:${BRANCH_NAME}-latest" \
+              --file images/layered/Containerfile \
+              --load . )
 
-            aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${REGISTRY}"
-            aws ecr describe-repositories --region "${AWS_REGION}" --repository-names "${ECR_REPO}" >/dev/null 2>&1 \
-              || aws ecr create-repository --region "${AWS_REGION}" --repository-name "${ECR_REPO}" >/dev/null
-            docker push "${IMAGE_URI}:${IMMUTABLE_TAG}"
-            docker push "${IMAGE_URI}:${BRANCH_NAME}-latest"
-            # Scoped clean-up only; never prune a shared agent.
-            docker rmi "${IMAGE_URI}:${IMMUTABLE_TAG}" "${IMAGE_URI}:${BRANCH_NAME}-latest" || true
-          '''
-        }
+          aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${REGISTRY}"
+          aws ecr describe-repositories --region "${AWS_REGION}" --repository-names "${ECR_REPO}" >/dev/null 2>&1 \
+            || aws ecr create-repository --region "${AWS_REGION}" --repository-name "${ECR_REPO}" >/dev/null
+          docker push "${IMAGE_URI}:${IMMUTABLE_TAG}"
+          docker push "${IMAGE_URI}:${BRANCH_NAME}-latest"
+          # Scoped clean-up only; never prune a shared agent.
+          docker rmi "${IMAGE_URI}:${IMMUTABLE_TAG}" "${IMAGE_URI}:${BRANCH_NAME}-latest" || true
+        '''
       }
     }
 
     stage('Package charts') {
-      when { anyOf { branch 'main'; branch 'staging' } }
+      when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
         sh 'bash ci/package-chart.sh'
         stash name: 'built-charts', includes: 'built-chart/**,built-gateway-chart/**'
@@ -113,7 +109,7 @@ pipeline {
     }
 
     stage('Deploy') {
-      when { beforeAgent true; anyOf { branch 'main'; branch 'staging' } }
+      when { beforeAgent true; anyOf { branch 'develop'; branch 'staging' } }
       agent { label 'oan-ci-deploy' }
       options { timeout(time: 45, unit: 'MINUTES') }
       steps {
@@ -131,7 +127,7 @@ pipeline {
         anyOf {
           branch 'staging'
           allOf {
-            branch 'main'
+            branch 'develop'
             anyOf {
               changeset 'apisix/**'
               changeset 'openapi/**'

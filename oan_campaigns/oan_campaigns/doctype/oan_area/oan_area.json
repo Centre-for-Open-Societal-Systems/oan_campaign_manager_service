@@ -127,6 +127,7 @@
   },
   {
    "read": 1,
+   "write": 1,
    "role": "Campaign Manager",
    "report": 1
   },

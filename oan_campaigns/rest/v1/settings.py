@@ -19,14 +19,14 @@ from frappe.utils import cint
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
-	require_role,
+	require_permission,
 	success_response,
 	validate_request,
 )
 from pydantic import Field
 
 from oan_campaigns.clients import SETTINGS
-from oan_campaigns.rest.v1._common import SYSTEM_MANAGER, TIER_READ, TIER_WRITE, Body, Text, iso, route, text
+from oan_campaigns.rest.v1._common import TIER_READ, TIER_WRITE, Body, Text, iso, route, text
 
 SECRETS = ("keycloak_client_secret", "master_data_token", "event_token")
 PLAIN = (
@@ -99,7 +99,7 @@ def _data() -> dict:
 
 @route("/campaign-settings", methods=("GET",), summary="Get the settings", tier=TIER_READ)
 @handle_api_errors
-@require_role([SYSTEM_MANAGER])
+@require_permission(SETTINGS, "read")
 @api_doc(summary="Get the settings", description="Secrets show only whether they are set.", tags=TAGS)
 def get_settings():
 	return success_response(data=_data(), message=_("Settings retrieved"))
@@ -107,7 +107,7 @@ def get_settings():
 
 @route("/campaign-settings", methods=("PATCH",), summary="Update the settings", tier=TIER_WRITE)
 @handle_api_errors
-@require_role([SYSTEM_MANAGER])
+@require_permission(SETTINGS, "write")
 @validate_request(UpdateSettings, exclude_unset=True)
 @api_doc(
 	summary="Update the settings",

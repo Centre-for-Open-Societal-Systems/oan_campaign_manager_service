@@ -7,7 +7,6 @@ POST /api/v1/campaign-areas/sync           "Sync now" (Campaign Manager)
 GET  /api/v1/campaign-sponsors             the clients (sponsors) for pickers and filters
 POST /api/v1/campaign-messages/count       live character and SMS part count
 POST /api/v1/campaign-messages/preview     both messages as a phone shows them
-GET  /api/v1/campaign-notifications        the bell: waiting for approval, started, paused, rejected
 """
 
 from __future__ import annotations
@@ -16,11 +15,10 @@ from typing import Literal
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, now_datetime
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
-	require_role,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -28,10 +26,6 @@ from pydantic import Field
 
 from oan_campaigns import areas, messages
 from oan_campaigns.rest.v1._common import (
-	APPROVER,
-	MANAGER,
-	READ_ROLES,
-	SYSTEM_MANAGER,
 	TIER_PUBLIC,
 	TIER_READ,
 	TIER_WRITE,
@@ -40,9 +34,6 @@ from oan_campaigns.rest.v1._common import (
 	iso,
 	route,
 )
-
-NOTIFICATION_DAYS = 30
-NOTIFICATION_LIMIT = 50
 
 
 class AreaQuery(Body):
@@ -83,7 +74,7 @@ def get_health():
 
 @route("/campaign-areas", methods=("GET",), summary="List areas", tier=TIER_READ)
 @handle_api_errors
-@require_role(READ_ROLES)
+@require_permission("OAN Area", "read")
 @validate_request(AreaQuery)
 @api_doc(
 	summary="List areas",
@@ -133,7 +124,7 @@ def list_areas(**kwargs):
 
 @route("/campaign-areas/sync", methods=("GET",), summary="Last area sync", tier=TIER_READ)
 @handle_api_errors
-@require_role(READ_ROLES)
+@require_permission("OAN Area", "read")
 @api_doc(summary="When the areas were last synced", tags=["Areas"])
 def get_area_sync():
 	last = areas.last_sync()
@@ -144,7 +135,7 @@ def get_area_sync():
 
 @route("/campaign-areas/sync", methods=("POST",), status=202, summary="Sync the areas now", tier=TIER_WRITE)
 @handle_api_errors
-@require_role([MANAGER, SYSTEM_MANAGER])
+@require_permission("OAN Area", "write")
 @validate_request(NoInput)
 @api_doc(
 	summary="Sync the areas now",
@@ -158,7 +149,7 @@ def sync_areas(**kwargs):
 
 @route("/campaign-sponsors", methods=("GET",), summary="List sponsors", tier=TIER_READ)
 @handle_api_errors
-@require_role(READ_ROLES)
+@require_permission("Campaign Sponsor", "read")
 @api_doc(summary="List sponsors (clients)", tags=["Usage"])
 def list_sponsors():
 	rows = frappe.get_list(
@@ -169,7 +160,7 @@ def list_sponsors():
 
 @route("/campaign-messages/count", methods=("POST",), summary="Count a message", tier=TIER_READ)
 @handle_api_errors
-@require_role(READ_ROLES)
+@require_permission("OAN Campaign", "read")
 @validate_request(MessageText)
 @api_doc(
 	summary="Count a message",
@@ -185,7 +176,7 @@ def count_message(**kwargs):
 
 @route("/campaign-messages/preview", methods=("POST",), summary="Preview messages", tier=TIER_READ)
 @handle_api_errors
-@require_role(READ_ROLES)
+@require_permission("OAN Campaign", "read")
 @validate_request(MessagePair)
 @api_doc(summary="Preview both messages", tags=["Campaigns"])
 def preview_messages(**kwargs):
@@ -197,49 +188,3 @@ def preview_messages(**kwargs):
 		filled = messages.fill(value, bot_link)
 		out[key] = {"text": filled, **messages.measure(filled)}
 	return success_response(data=out, message=_("Preview"))
-
-
-@route("/campaign-notifications", methods=("GET",), summary="Notifications", tier=TIER_READ)
-@handle_api_errors
-@require_role(READ_ROLES)
-@api_doc(
-	summary="Notifications",
-	description="For the bell, newest first, from the last 30 days: `waiting_for_approval` "
-	+ "(Campaign Approvers: campaigns made by someone else), and for the maker "
-	+ "`started_sending`, `campaign_paused` and `campaign_rejected`. Built from the campaigns' "
-	+ "current state; nothing is stored.",
-	tags=["Campaigns"],
-)
-def list_notifications():
-	user = frappe.session.user
-	roles = set(frappe.get_roles())
-	since = add_to_date(now_datetime(), days=-NOTIFICATION_DAYS)
-	fields = ["name", "campaign_name", "status", "maker", "modified", "reject_reason"]
-	items = []
-	if APPROVER in roles:
-		for r in frappe.get_list(
-			"OAN Campaign",
-			filters={"status": "Submitted", "maker": ["!=", user], "modified": [">=", since]},
-			fields=fields,
-		):
-			items.append(_note("waiting_for_approval", r))
-	if MANAGER in roles:
-		kinds = {"Running": "started_sending", "Paused": "campaign_paused", "Rejected": "campaign_rejected"}
-		for r in frappe.get_list(
-			"OAN Campaign",
-			filters={"status": ["in", list(kinds)], "maker": user, "modified": [">=", since]},
-			fields=fields,
-		):
-			items.append(_note(kinds[r.status], r))
-	items.sort(key=lambda n: n["at"] or "", reverse=True)
-	return success_response(
-		data={"notifications": items[:NOTIFICATION_LIMIT], "days": NOTIFICATION_DAYS},
-		message=_("Notifications"),
-	)
-
-
-def _note(kind: str, row) -> dict:
-	note = {"kind": kind, "campaign": row.name, "campaign_name": row.campaign_name, "at": iso(row.modified)}
-	if kind == "campaign_rejected":
-		note["reason"] = row.reject_reason
-	return note

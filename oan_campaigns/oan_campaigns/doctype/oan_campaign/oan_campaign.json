@@ -14,9 +14,8 @@
   "column_break_1",
   "bot_link",
   "area_section",
-  "area_region",
-  "area_zones",
-  "area_woredas",
+  "target_level",
+  "areas",
   "column_break_areas",
   "area_sync_info",
   "sync_areas",
@@ -122,25 +121,19 @@
    "label": "Areas"
   },
   {
-   "fieldname": "area_region",
-   "fieldtype": "Link",
-   "label": "Region Filter",
-   "options": "OAN Area",
-   "description": "Narrows the zone and woreda lists. It is not itself a choice"
+   "fieldname": "target_level",
+   "fieldtype": "Select",
+   "label": "Target Level",
+   "options": "Woreda\nZone\nRegion",
+   "default": "Woreda",
+   "description": "Administrative level at which this campaign executes and paginates recipients"
   },
   {
-   "fieldname": "area_zones",
+   "fieldname": "areas",
    "fieldtype": "Table MultiSelect",
-   "label": "Zones",
-   "options": "Campaign Area Zone",
-   "description": "A zone means all its woredas"
-  },
-  {
-   "fieldname": "area_woredas",
-   "fieldtype": "Table MultiSelect",
-   "label": "Woredas",
-   "options": "Campaign Area Woreda",
-   "description": "A woreda covers all its kebeles. A woreda in a chosen zone is counted once"
+   "label": "Areas",
+   "options": "Campaign Area",
+   "description": "Regions, zones, or woredas to target. Selecting a parent area covers its descendant woredas without duplicates."
   },
   {
    "fieldname": "column_break_areas",

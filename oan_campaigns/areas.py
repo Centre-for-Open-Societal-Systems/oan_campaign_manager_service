@@ -37,11 +37,10 @@ from oan_campaigns import clients
 from oan_campaigns.clients import SETTINGS, UpstreamError
 
 AREA = "OAN Area"
-WOREDA_ROW = "Campaign Woreda"
+TARGET_ROW = "Campaign Target Area"
 LEVELS = ("Region", "Zone", "Woreda")
 PARENT_LEVEL = {"Zone": "Region", "Woreda": "Zone"}
 PREFIXED = "Level-prefixed unit id"
-SYNC_ROLES = ("Campaign Manager", "System Manager")
 JOINING_STATES = ("Running", "Paused")  # campaigns a woreda added by the sync joins
 LOG_TITLE = "OAN Campaigns areas"
 PAGE_SIZE = 1000
@@ -305,23 +304,25 @@ def _upsert(level: str, unit: Unit) -> str | None:
 
 def join_running_campaigns(woredas: list[str]) -> int:
 	"""Add each new woreda to the plan of every Running or Paused campaign that picked
-	its zone whole, at the end, and note it in that campaign's timeline."""
+	an ancestor area (Region or Zone), at the end, and note it in that campaign's timeline."""
+	from frappe.utils.nestedset import get_ancestors_of
+
 	added = 0
 	for code in woredas:
-		zone = frappe.db.get_value(AREA, code, "parent_oan_area")
-		if not zone:
+		ancestors = get_ancestors_of(AREA, code)
+		if not ancestors:
 			continue
 		campaigns = frappe.get_all(
-			"Campaign Area Zone", filters={"zone": zone, "parenttype": "OAN Campaign"}, pluck="parent"
+			"Campaign Area", filters={"area": ["in", ancestors], "parenttype": "OAN Campaign"}, pluck="parent"
 		)
 		for name in set(campaigns):
 			if frappe.db.get_value("OAN Campaign", name, "status") not in JOINING_STATES:
 				continue
-			if frappe.db.exists(WOREDA_ROW, {"campaign": name, "woreda_code": code}):
+			if frappe.db.exists(TARGET_ROW, {"campaign": name, "area_code": code}):
 				continue
 			_new_row(name, code, _last_order(name) + 1, added_by_sync=True)
 			frappe.get_doc("OAN Campaign", name).add_comment(
-				"Info", _("Woreda {0} added by sync at the end of the plan.").format(code)
+				"Info", _("Area {0} added by sync at the end of the plan.").format(code)
 			)
 			added += 1
 	return added
@@ -339,10 +340,9 @@ def run_scheduled_sync() -> None:
 
 @frappe.whitelist(methods=["POST"])
 def sync_now() -> dict:
-	""" "Sync now" on the campaign form: Campaign Managers (and System Managers). It only
+	""" "Sync now" on the campaign form: users with write permission on OAN Area. It only
 	reads Master Data; the sync runs in the background."""
-	if not set(SYNC_ROLES) & set(frappe.get_roles()):
-		frappe.throw(_("Only a Campaign Manager can sync the areas."), frappe.PermissionError)
+	frappe.has_permission("OAN Area", "write", throw=True)
 	frappe.enqueue(
 		"oan_campaigns.areas.run_scheduled_sync",
 		queue="long",
@@ -407,18 +407,30 @@ def _search(conditions: dict, txt: str, start, page_len) -> list:
 # ------------------------------------------------------------------ plan
 
 
-def chosen_woredas(doc) -> set[str]:
-	"""The woredas a campaign's picks cover: every active woreda of each zone, plus each
-	woreda picked directly. A woreda reached both ways is counted once."""
-	zones = [r.zone for r in doc.get("area_zones") or [] if r.zone]
-	woredas = {r.woreda for r in doc.get("area_woredas") or [] if r.woreda}
-	if zones:
-		woredas |= set(
-			frappe.get_all(
-				AREA, filters={"level": "Woreda", "active": 1, "parent_oan_area": ["in", zones]}, pluck="name"
-			)
-		)
-	return woredas
+def chosen_areas(doc) -> set[str]:
+	"""The target areas (at ``doc.target_level``, default Woreda) a campaign's picks cover:
+	each active descendant at ``target_level`` plus any picked area already at ``target_level``,
+	deduplicated."""
+	from frappe.utils.nestedset import get_descendants_of
+
+	target_level = doc.get("target_level") or "Woreda"
+	picked = [r.area for r in doc.get("areas") or [] if r.area]
+	if not picked:
+		return set()
+	rows = frappe.get_all(AREA, filters={"name": ["in", picked]}, fields=["name", "level", "active"])
+	targets: set[str] = set()
+	for r in rows:
+		if r.level == target_level:
+			targets.add(r.name)
+		else:
+			desc = get_descendants_of(AREA, r.name)
+			if desc:
+				targets.update(
+					frappe.get_all(
+						AREA, filters={"name": ["in", desc], "level": target_level, "active": 1}, pluck="name"
+					)
+				)
+	return targets
 
 
 def default_order(codes) -> list[str]:
@@ -428,28 +440,28 @@ def default_order(codes) -> list[str]:
 
 
 def expand_plan(doc) -> None:
-	"""Make the campaign's Campaign Woreda rows match its picks.
+	"""Make the campaign's Campaign Target Area rows match its picks.
 
-	Rows of woredas no longer picked go. New woredas are added. Without an order set by
+	Rows of areas no longer picked go. New areas are added. Without an order set by
 	hand every row follows the default order; with one, new rows go at the end.
 	"""
-	wanted = chosen_woredas(doc)
+	wanted = chosen_areas(doc)
 	rows = {
-		r.woreda_code: r
+		r.area_code: r
 		for r in frappe.get_all(
-			WOREDA_ROW,
+			TARGET_ROW,
 			filters={"campaign": doc.name, "events_only": 0},  # statistics-only rows are not the plan
-			fields=["name", "woreda_code", "wave_order"],
+			fields=["name", "area_code", "wave_order"],
 		)
 	}
 	for code, row in rows.items():
 		if code not in wanted:
-			frappe.delete_doc(WOREDA_ROW, row.name, ignore_permissions=True, force=True)
+			frappe.delete_doc(TARGET_ROW, row.name, ignore_permissions=True, force=True)
 	new = [c for c in default_order(wanted) if c not in rows]
 	if not cint(doc.woreda_order_custom):
 		for order, code in enumerate(default_order(wanted), start=1):
 			if code in rows:
-				frappe.db.set_value(WOREDA_ROW, rows[code].name, "wave_order", order, update_modified=False)
+				frappe.db.set_value(TARGET_ROW, rows[code].name, "wave_order", order, update_modified=False)
 			else:
 				_new_row(doc.name, code, order)
 	else:
@@ -465,11 +477,11 @@ def expand_plan(doc) -> None:
 def set_order(campaign: str, codes: list[str]) -> None:
 	"""Reorder the plan: ``codes`` first, in that order; any other row after them."""
 	rows = {
-		r.woreda_code: r.name
+		r.area_code: r.name
 		for r in frappe.get_all(
-			WOREDA_ROW,
+			TARGET_ROW,
 			filters={"campaign": campaign, "events_only": 0},
-			fields=["name", "woreda_code", "wave_order"],
+			fields=["name", "area_code", "wave_order"],
 			order_by="wave_order asc",
 		)
 	}
@@ -478,7 +490,7 @@ def set_order(campaign: str, codes: list[str]) -> None:
 		frappe.throw(_("Not in this campaign's plan: {0}").format(", ".join(unknown)))
 	ordered = list(dict.fromkeys(codes)) + [c for c in rows if c not in codes]
 	for order, code in enumerate(ordered, start=1):
-		frappe.db.set_value(WOREDA_ROW, rows[code], "wave_order", order, update_modified=False)
+		frappe.db.set_value(TARGET_ROW, rows[code], "wave_order", order, update_modified=False)
 	frappe.db.set_value("OAN Campaign", campaign, "woreda_order_custom", 1, update_modified=False)
 
 
@@ -486,9 +498,9 @@ def _new_row(campaign: str, code: str, order: int, added_by_sync: bool = False) 
 	zone, region = _chain([code])[code]
 	row = frappe.get_doc(
 		{
-			"doctype": WOREDA_ROW,
+			"doctype": TARGET_ROW,
 			"campaign": campaign,
-			"woreda_code": code,
+			"area_code": code,
 			"zone": zone,
 			"region": region,
 			"wave_order": order,
@@ -500,7 +512,7 @@ def _new_row(campaign: str, code: str, order: int, added_by_sync: bool = False) 
 
 
 def _last_order(campaign: str) -> int:
-	orders = frappe.get_all(WOREDA_ROW, filters={"campaign": campaign}, pluck="wave_order")
+	orders = frappe.get_all(TARGET_ROW, filters={"campaign": campaign}, pluck="wave_order")
 	return max([cint(o) for o in orders] or [0])
 
 
@@ -527,30 +539,31 @@ def _chain(codes) -> dict[str, tuple[str | None, str | None]]:
 
 
 def estimate_people(campaign: str) -> None:
-	"""Background job: count each woreda's people by reading its pages (the people sources
+	"""Background job: count each target area's people by reading its pages (the people sources
 	have no count route), for rows not estimated yet."""
-	audience = frappe.db.get_value("OAN Campaign", campaign, "audience")
+	audience, target_level = frappe.db.get_value("OAN Campaign", campaign, ["audience", "target_level"])
+	level = target_level or "Woreda"
 	try:
 		client = clients.people_client(audience)
 	except UpstreamError as exc:
 		frappe.log_error(title=LOG_TITLE, message=f"{campaign} estimate: {exc.code}")
 		return
 	for row in frappe.get_all(
-		# Frappe keeps an unset Int as 0: a woreda counted as empty is counted again next time.
-		WOREDA_ROW,
+		# Frappe keeps an unset Int as 0: an area counted as empty is counted again next time.
+		TARGET_ROW,
 		filters={"campaign": campaign, "estimated_people": 0},
-		fields=["name", "woreda_code"],
+		fields=["name", "area_code"],
 	):
 		total, cursor = 0, None
 		try:
 			while True:
-				page = client.page(row.woreda_code, cursor, 500)
+				page = client.page(row.area_code, cursor, 500, level=level)
 				total += len(page.people)
 				cursor = page.next_cursor
 				if not cursor:
 					break
 		except UpstreamError as exc:
-			frappe.log_error(title=LOG_TITLE, message=f"{campaign} {row.woreda_code} estimate: {exc.code}")
+			frappe.log_error(title=LOG_TITLE, message=f"{campaign} {row.area_code} estimate: {exc.code}")
 			continue
-		frappe.db.set_value(WOREDA_ROW, row.name, "estimated_people", total, update_modified=False)
+		frappe.db.set_value(TARGET_ROW, row.name, "estimated_people", total, update_modified=False)
 		frappe.db.commit()  # nosemgrep -- a long job keeps each woreda's count

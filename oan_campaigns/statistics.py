@@ -40,10 +40,9 @@ from frappe.utils import cint, get_datetime, get_system_timezone, getdate, now_d
 from oan_campaigns import clients
 from oan_campaigns.clients import SETTINGS, UpstreamError
 
-WOREDA_ROW = "Campaign Woreda"
+TARGET_AREA = "Campaign Target Area"
 USAGE = "Campaign Usage"
-NO_WOREDA = "NONE"
-READ_ROLES = ("Campaign Manager", "Campaign Approver", "Campaign Viewer", "System Manager")
+NO_AREA = "NONE"
 SENT = ("sent", "delivered")
 REFUSED_STATES = ("rejected", "conflict")
 LOG_TITLE = "OAN Campaigns statistics"
@@ -81,20 +80,45 @@ def run_rollup() -> None:
 def rollup_campaign(name: str, now: datetime | None = None) -> None:
 	now = now or now_datetime()
 	doc = frappe.get_doc("OAN Campaign", name)
-	recipients = frappe.db.sql(
-		"""select r.woreda_code, r.state, r.oan_message, r.sms_parts, r.queued_at,
-			m.state as outbox_state, m.oan_status, m.attempts, m.oan_failure_code,
-			m.oan_provider_status, m.error_code
-		from `tabCampaign Recipient` r
-		left join `tabOAN Message` m on m.name = r.oan_message
-		where r.campaign = %s""",
-		(name,),
-		as_dict=True,
+	r_dt = frappe.qb.DocType("Campaign Recipient")
+	m_dt = frappe.qb.DocType("OAN Message")
+	m_meta = frappe.get_meta("OAN Message")
+	select_fields = [
+		r_dt.area_code,
+		r_dt.state,
+		r_dt.oan_message,
+		r_dt.sms_parts,
+		r_dt.queued_at,
+		m_dt.attempts,
+	]
+	if m_meta.has_field("status"):
+		select_fields.append(m_dt.status.as_("oan_status"))
+	elif m_meta.has_field("oan_status"):
+		select_fields.append(m_dt.oan_status)
+	if m_meta.has_field("state"):
+		select_fields.append(m_dt.state.as_("outbox_state"))
+	if m_meta.has_field("failure_code"):
+		select_fields.append(m_dt.failure_code.as_("oan_failure_code"))
+	elif m_meta.has_field("oan_failure_code"):
+		select_fields.append(m_dt.oan_failure_code)
+	if m_meta.has_field("provider_status"):
+		select_fields.append(m_dt.provider_status.as_("oan_provider_status"))
+	elif m_meta.has_field("oan_provider_status"):
+		select_fields.append(m_dt.oan_provider_status)
+	if m_meta.has_field("error_code"):
+		select_fields.append(m_dt.error_code)
+	recipients = (
+		frappe.qb.from_(r_dt)
+		.left_join(m_dt)
+		.on(m_dt.name == r_dt.oan_message)
+		.select(*select_fields)
+		.where(r_dt.campaign == name)
+		.run(as_dict=True)
 	)
 	counts: dict[str, dict] = defaultdict(lambda: dict.fromkeys(ROLLED, 0))
 	failures: dict[str, dict[tuple[str, str], int]] = defaultdict(lambda: defaultdict(int))
 	for r in recipients:
-		code = r.woreda_code or NO_WOREDA
+		code = r.area_code or NO_AREA
 		c = counts[code]
 		c["targeted"] += 1
 		if r.state == "No Phone":
@@ -120,13 +144,13 @@ def rollup_campaign(name: str, now: datetime | None = None) -> None:
 
 	linked = linked_counts(doc)
 	rows = {
-		r.woreda_code: r.name
-		for r in frappe.get_all(WOREDA_ROW, filters={"campaign": name}, fields=["name", "woreda_code"])
+		r.area_code: r.name
+		for r in frappe.get_all(TARGET_AREA, filters={"campaign": name}, fields=["name", "area_code"])
 	}
 	for code in set(counts) - set(rows):
 		rows[code] = _events_only_row(name, code)
 	for code, row_name in rows.items():
-		row = frappe.get_doc(WOREDA_ROW, row_name)
+		row = frappe.get_doc(TARGET_AREA, row_name)
 		row.flags.counts_writer = True
 		row.update(counts.get(code) or dict.fromkeys(ROLLED, 0))
 		if linked is not None:
@@ -145,14 +169,14 @@ def rollup_campaign(name: str, now: datetime | None = None) -> None:
 
 def _events_only_row(campaign: str, code: str) -> str:
 	zone = region = None
-	if code != NO_WOREDA and frappe.db.exists("OAN Area", code):
+	if code != NO_AREA and frappe.db.exists("OAN Area", code):
 		zone = frappe.db.get_value("OAN Area", code, "parent_oan_area")
 		region = frappe.db.get_value("OAN Area", zone, "parent_oan_area") if zone else None
 	row = frappe.get_doc(
 		{
-			"doctype": WOREDA_ROW,
+			"doctype": TARGET_AREA,
 			"campaign": campaign,
-			"woreda_code": code,
+			"area_code": code,
 			"zone": zone,
 			"region": region,
 			"state": "Done",
@@ -221,8 +245,7 @@ def _local(moment: datetime) -> datetime:
 
 
 def _check_read(campaign: str | None = None) -> None:
-	if not set(READ_ROLES) & set(frappe.get_roles()):
-		frappe.throw(_("You need a campaign role to see statistics."), frappe.PermissionError)
+	frappe.has_permission("OAN Campaign", "read", throw=True)
 	if campaign and not frappe.db.exists("OAN Campaign", campaign):
 		frappe.throw(_("Campaign {0} not found.").format(campaign), frappe.DoesNotExistError)
 
@@ -240,11 +263,11 @@ def selected_rows(campaign: str, region=None, zones=None, woredas=None) -> list[
 	of the chosen zones, else of the region, else every row (the whole campaign)."""
 	zones, woredas = _as_list(zones), _as_list(woredas)
 	rows = frappe.get_all(
-		WOREDA_ROW,
+		TARGET_AREA,
 		filters={"campaign": campaign},
 		fields=[
 			"name",
-			"woreda_code",
+			"area_code",
 			"zone",
 			"region",
 			"wave_order",
@@ -253,10 +276,10 @@ def selected_rows(campaign: str, region=None, zones=None, woredas=None) -> list[
 			"rolled_up_on",
 			*TABLE_FIELDS,
 		],
-		order_by="events_only asc, wave_order asc, woreda_code asc",
+		order_by="events_only asc, wave_order asc, area_code asc",
 	)
 	if woredas:
-		return [r for r in rows if r.woreda_code in woredas]
+		return [r for r in rows if r.area_code in woredas]
 	if zones:
 		return [r for r in rows if r.zone in zones]
 	if region:
@@ -276,12 +299,19 @@ def get_statistics(
 	doc = frappe.get_doc("OAN Campaign", campaign)
 	rows = selected_rows(campaign, region, zones, woredas)
 	show_linked = doc.purpose == "Invitation"
-	names = {r.woreda_code: _area_name(r.woreda_code) for r in rows}
+	names = {
+		r.area_code: (
+			_("No woreda")
+			if r.area_code == NO_AREA
+			else frappe.db.get_value("OAN Area", r.area_code, "area_name") or r.area_code
+		)
+		for r in rows
+	}
 	table = []
 	for r in rows:
 		line = {
-			"woreda_code": r.woreda_code,
-			"woreda": names[r.woreda_code],
+			"area_code": r.area_code,
+			"woreda": names[r.area_code],
 			"zone": r.zone,
 			"state": r.state,
 		}
@@ -290,8 +320,8 @@ def get_statistics(
 	totals = {f: sum(cint(r.get(f)) for r in rows) for f in TABLE_FIELDS if show_linked or f != "linked"}
 	failures: dict[tuple[str, str], int] = defaultdict(int)
 	for f in frappe.get_all(
-		"Campaign Woreda Failure",
-		filters={"parenttype": WOREDA_ROW, "parent": ["in", [r.name for r in rows] or [""]]},
+		"Campaign Area Failure",
+		filters={"parenttype": TARGET_AREA, "parent": ["in", [r.name for r in rows] or [""]]},
 		fields=["failure_code", "provider_status", "count"],
 	):
 		failures[(f.failure_code or "", f.provider_status or "")] += cint(f.count)
@@ -306,23 +336,38 @@ def get_statistics(
 			{"failure_code": c, "provider_status": p, "count": n}
 			for (c, p), n in sorted(failures.items(), key=lambda kv: -kv[1])
 		],
-		"daily": daily(campaign, [r.woreda_code for r in rows]),
+		"daily": daily(campaign, [r.area_code for r in rows]),
 		"rolled_up_on": max((r.get("rolled_up_on") or "" for r in rows), default="") or None,
 	}
 
 
-def daily(campaign: str, woreda_codes: list[str]) -> list[dict]:
+def daily(campaign: str, area_codes: list[str]) -> list[dict]:
 	"""Per day the SMS were queued (East Africa Time): queued and delivered."""
-	if not woreda_codes:
+	if not area_codes:
 		return []
-	codes = [c for c in woreda_codes if c != NO_WOREDA]
-	rows = frappe.db.sql(
-		"""select r.queued_at, m.oan_status from `tabCampaign Recipient` r
-		left join `tabOAN Message` m on m.name = r.oan_message
-		where r.campaign = %(campaign)s and coalesce(r.oan_message, '') != ''
-		and (r.woreda_code in %(codes)s or (%(none)s = 1 and coalesce(r.woreda_code, '') = ''))""",
-		{"campaign": campaign, "codes": tuple(codes) or ("",), "none": 1 if NO_WOREDA in woreda_codes else 0},
-		as_dict=True,
+	from frappe.query_builder.functions import Coalesce
+
+	codes = [c for c in area_codes if c != NO_AREA]
+	r_dt = frappe.qb.DocType("Campaign Recipient")
+	m_dt = frappe.qb.DocType("OAN Message")
+	status_field = (
+		m_dt.status.as_("oan_status")
+		if frappe.get_meta("OAN Message").has_field("status")
+		else m_dt.oan_status
+	)
+	area_cond = r_dt.area_code.isin(codes) if codes else None
+	if NO_AREA in area_codes:
+		none_cond = Coalesce(r_dt.area_code, "") == ""
+		area_cond = (area_cond | none_cond) if area_cond is not None else none_cond
+	rows = (
+		frappe.qb.from_(r_dt)
+		.left_join(m_dt)
+		.on(m_dt.name == r_dt.oan_message)
+		.select(r_dt.queued_at, status_field)
+		.where(r_dt.campaign == campaign)
+		.where(Coalesce(r_dt.oan_message, "") != "")
+		.where(area_cond)
+		.run(as_dict=True)
 	)
 	days: dict[str, list[int]] = defaultdict(lambda: [0, 0])
 	for r in rows:
@@ -333,12 +378,6 @@ def daily(campaign: str, woreda_codes: list[str]) -> list[dict]:
 		if (r.oan_status or "").lower() == "delivered":
 			days[day][1] += 1
 	return [{"day": d, "queued": q, "delivered": dl} for d, (q, dl) in sorted(days.items())]
-
-
-def _area_name(code: str) -> str:
-	if code == NO_WOREDA:
-		return _("No woreda")
-	return frappe.db.get_value("OAN Area", code, "area_name") or code
 
 
 # ------------------------------------------------------------------ usage
@@ -382,7 +421,7 @@ def export_woredas(
 ) -> None:
 	"""The filtered woreda table as CSV (Viewers may export)."""
 	data = get_statistics(campaign, region, zones, woredas)
-	header = ["woreda_code", "woreda", "zone", "state", *data["columns"]]
+	header = ["area_code", "woreda", "zone", "state", *data["columns"]]
 	lines = [[row.get(h, "") for h in header] for row in data["rows"]]
 	lines.append(["TOTAL", "", "", "", *[data["totals"][c] for c in data["columns"]]])
 	_download(f"{campaign}-woredas.csv", header, lines)
@@ -405,16 +444,14 @@ def to_csv(header: list, lines: list) -> str:
 	out = io.StringIO()
 	writer = csv.writer(out)
 	writer.writerow(header)
-	writer.writerows([[_cell(v) for v in line] for line in lines])
+	# A text cell a spreadsheet would read as a formula gets a leading quote.
+	writer.writerows(
+		[
+			["'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v for v in line]
+			for line in lines
+		]
+	)
 	return out.getvalue()
-
-
-def _cell(value):
-	"""A text cell a spreadsheet would read as a formula gets a leading quote (area names
-	come from Master Data)."""
-	if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
-		return "'" + value
-	return value
 
 
 def _download(filename: str, header: list, lines: list) -> None:

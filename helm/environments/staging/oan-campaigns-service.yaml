@@ -8,8 +8,7 @@
 # Set at install, not here: frappe.image.tag (the build's tag).
 
 global:
-  # Fill in: the environment's domain.
-  baseDomain: staging.example.invalid
+  baseDomain: qa.oanstaging.com
 
 campaignsSettings:
   # Fill in: the beneficiary API (farmers), the DA backend's DA Services prefix (staff R6),
@@ -23,8 +22,7 @@ campaignsSettings:
 
 frappe:
   image:
-    # Fill in: the registry repository the Jenkinsfile pushes to (IMAGE_REPOSITORY).
-    repository: registry.example.invalid/oan/oan-campaigns-service
+    repository: 379220350808.dkr.ecr.ap-south-1.amazonaws.com/eoan/oan-campaigns/campaigns-service
 
   # Fill in: the shared PostgreSQL Service of the environment.
   dbHost: oan-frappe-common-db-postgresql-subchart.frappe-common.svc.cluster.local
@@ -37,13 +35,13 @@ frappe:
 
   nginx:
     environment:
-      frappeSiteNameHeader: campaigns-service.staging.example.invalid
+      frappeSiteNameHeader: campaigns-service.qa.oanstaging.com
 
   siteConfig:
     values:
-      host_name: https://campaigns-service.staging.example.invalid
+      host_name: https://campaigns-service.qa.oanstaging.com
 
   jobs:
     createSite:
       # Fill in: the site name (the public host of the API).
-      siteName: campaigns-service.staging.example.invalid
+      siteName: campaigns-service.qa.oanstaging.com

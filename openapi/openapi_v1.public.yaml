@@ -2012,55 +2012,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MessagePair'
-  /v1/campaign-notifications:
-    get:
-      tags:
-      - Campaigns
-      summary: Notifications
-      description: 'For the bell, newest first, from the last 30 days: `waiting_for_approval` (Campaign
-        Approvers: campaigns made by someone else), and for the maker `started_sending`, `campaign_paused`
-        and `campaign_rejected`. Built from the campaigns'' current state; nothing is stored.'
-      operationId: get_api_v1_campaign_notifications
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: string
-                format: binary
-        '400':
-          description: Validation or Bad Input Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StandardErrorResponse'
-        '401':
-          description: Unauthorized / Authentication Required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StandardErrorResponse'
-        '403':
-          description: Forbidden / Insufficient Role Scope
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StandardErrorResponse'
-        '404':
-          description: Resource Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StandardErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StandardErrorResponse'
-      security:
-      - BearerAuth: []
   /v1/campaign-usage:
     get:
       tags:
@@ -2379,29 +2330,22 @@ components:
           type: string
           default: null
           nullable: true
-        area_region:
-          maxLength: 32
+        target_level:
+          enum:
+          - Woreda
+          - Zone
+          - Region
           type: string
           default: null
-          description: Region filter (not a pick)
           nullable: true
-        area_zones:
+        areas:
           items:
             maxLength: 140
             minLength: 1
             type: string
           type: array
           default: null
-          description: Zone codes picked
-          nullable: true
-        area_woredas:
-          items:
-            maxLength: 140
-            minLength: 1
-            type: string
-          type: array
-          default: null
-          description: Woreda codes picked
+          description: Area codes picked (Regions, Zones, or Woredas)
           nullable: true
       required:
       - campaign_name
@@ -2488,29 +2432,22 @@ components:
           type: string
           default: null
           nullable: true
-        area_region:
-          maxLength: 32
+        target_level:
+          enum:
+          - Woreda
+          - Zone
+          - Region
           type: string
           default: null
-          description: Region filter (not a pick)
           nullable: true
-        area_zones:
+        areas:
           items:
             maxLength: 140
             minLength: 1
             type: string
           type: array
           default: null
-          description: Zone codes picked
-          nullable: true
-        area_woredas:
-          items:
-            maxLength: 140
-            minLength: 1
-            type: string
-          type: array
-          default: null
-          description: Woreda codes picked
+          description: Area codes picked (Regions, Zones, or Woredas)
           nullable: true
       type: object
     RejectCampaign:
