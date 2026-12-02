@@ -16,6 +16,7 @@ from frappe.utils import cint
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -40,6 +41,7 @@ def _month(value: str | None) -> str | None:
 
 @route("/campaign-usage", methods=("GET",), summary="Usage", tier=TIER_READ)
 @handle_api_errors
+@require_permission("Campaign Usage", "read")
 @validate_request(UsageQuery)
 @api_doc(
 	summary="Usage",
@@ -48,7 +50,6 @@ def _month(value: str | None) -> str | None:
 	tags=["Usage"],
 )
 def get_usage(**kwargs):
-	frappe.has_permission("Campaign Usage", "read", throw=True)
 	month_from = kwargs["month_from"]
 	month_to = kwargs["month_to"]
 	sponsor = kwargs["sponsor"]

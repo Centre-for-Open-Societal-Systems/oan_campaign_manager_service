@@ -19,6 +19,7 @@ from frappe.utils import cint
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -98,14 +99,15 @@ def _data() -> dict:
 
 @route("/campaign-settings", methods=("GET",), summary="Get the settings", tier=TIER_READ)
 @handle_api_errors
+@require_permission(SETTINGS, "read")
 @api_doc(summary="Get the settings", description="Secrets show only whether they are set.", tags=TAGS)
 def get_settings():
-	frappe.has_permission(SETTINGS, "read", throw=True)
 	return success_response(data=_data(), message=_("Settings retrieved"))
 
 
 @route("/campaign-settings", methods=("PATCH",), summary="Update the settings", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(SETTINGS, "write")
 @validate_request(UpdateSettings, exclude_unset=True)
 @api_doc(
 	summary="Update the settings",
@@ -113,7 +115,6 @@ def get_settings():
 	tags=TAGS,
 )
 def update_settings(**kwargs):
-	frappe.has_permission(SETTINGS, "write", throw=True)
 	if not kwargs:
 		frappe.throw(_("No fields to update."))
 	doc = frappe.get_single(SETTINGS)

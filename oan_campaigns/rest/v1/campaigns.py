@@ -34,6 +34,7 @@ from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
 	page_meta,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -321,6 +322,7 @@ def _move(name: str, method: str, *args) -> dict:
 
 @route("/campaigns", methods=("GET",), summary="List campaigns", tier=TIER_READ)
 @handle_api_errors
+@require_permission(DOCTYPE, "read")
 @validate_request(ListCampaigns)
 @api_doc(
 	summary="List campaigns",
@@ -455,6 +457,7 @@ def campaign_filters(query) -> tuple[dict | None, dict | None]:
 
 @route("/campaigns", methods=("POST",), status=201, summary="Create a campaign", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(DOCTYPE, "create")
 @validate_request(CreateCampaign, exclude_unset=True)
 @api_doc(
 	summary="Create a campaign",
@@ -470,6 +473,7 @@ def create_campaign(**kwargs):
 
 @route("/campaigns/<name>", methods=("GET",), summary="Get a campaign", tier=TIER_READ)
 @handle_api_errors
+@require_permission(DOCTYPE, "read")
 @validate_request(CampaignRef)
 @api_doc(
 	summary="Get a campaign",
@@ -485,6 +489,7 @@ def get_campaign(**kwargs):
 
 @route("/campaigns/<name>", methods=("PATCH",), summary="Save a campaign draft", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(DOCTYPE, "write")
 @validate_request(UpdateCampaign, exclude_unset=True)
 @api_doc(
 	summary="Save a campaign draft",
@@ -505,6 +510,7 @@ def update_campaign(name: str, **kwargs):
 
 @route("/campaigns/<name>", methods=("DELETE",), summary="Delete a draft", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(DOCTYPE, "delete")
 @validate_request(CampaignRef)
 @api_doc(summary="Delete a draft", description="Only a Draft that was never submitted.", tags=TAGS)
 def delete_campaign(**kwargs):
@@ -516,6 +522,7 @@ def delete_campaign(**kwargs):
 
 @route("/campaigns/<name>/duplicate", methods=("POST",), status=201, summary="Duplicate", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(DOCTYPE, "create")
 @validate_request(CampaignRef)
 @api_doc(summary="Duplicate a campaign", description="A new Draft with this campaign's messages.", tags=TAGS)
 def duplicate_campaign(**kwargs):
@@ -572,6 +579,7 @@ def reject_campaign(**kwargs):
 
 @route("/campaigns/<name>/woreda-order", methods=("PUT",), summary="Set the wave order", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission(DOCTYPE, "write")
 @validate_request(WoredaOrder)
 @api_doc(
 	summary="Set the wave order",
@@ -592,6 +600,7 @@ def set_woreda_order(**kwargs):
 
 @route("/campaigns/<name>/statistics", methods=("GET",), summary="Campaign statistics", tier=TIER_READ)
 @handle_api_errors
+@require_permission(DOCTYPE, "read")
 @validate_request(StatisticsQuery)
 @api_doc(
 	summary="Campaign statistics",
@@ -611,6 +620,7 @@ def get_campaign_statistics(**kwargs):
 
 @route("/campaigns/<name>/qr", methods=("GET",), summary="QR code", tier=TIER_READ)
 @handle_api_errors
+@require_permission(DOCTYPE, "read")
 @validate_request(CampaignRef)
 @api_doc(
 	summary="QR code",
@@ -630,6 +640,7 @@ def get_qr(**kwargs):
 	response_types=("image/png", "image/svg+xml"),
 )
 @handle_api_errors
+@require_permission(DOCTYPE, "read")
 @validate_request(QrDownload)
 @api_doc(
 	summary="Download the QR code",

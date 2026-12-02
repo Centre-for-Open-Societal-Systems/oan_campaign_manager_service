@@ -18,6 +18,7 @@ from frappe import _
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -73,6 +74,7 @@ def get_health():
 
 @route("/campaign-areas", methods=("GET",), summary="List areas", tier=TIER_READ)
 @handle_api_errors
+@require_permission("OAN Area", "read")
 @validate_request(AreaQuery)
 @api_doc(
 	summary="List areas",
@@ -81,7 +83,6 @@ def get_health():
 	tags=["Areas"],
 )
 def list_areas(**kwargs):
-	frappe.has_permission("OAN Area", "read", throw=True)
 	level = kwargs["level"]
 	parent = kwargs["parent"]
 	region = kwargs["region"]
@@ -123,9 +124,9 @@ def list_areas(**kwargs):
 
 @route("/campaign-areas/sync", methods=("GET",), summary="Last area sync", tier=TIER_READ)
 @handle_api_errors
+@require_permission("OAN Area", "read")
 @api_doc(summary="When the areas were last synced", tags=["Areas"])
 def get_area_sync():
-	frappe.has_permission("OAN Area", "read", throw=True)
 	last = areas.last_sync()
 	return success_response(
 		data={"synced_on": iso(last["synced_on"]), "summary": last["summary"]}, message=_("Last sync")
@@ -134,6 +135,7 @@ def get_area_sync():
 
 @route("/campaign-areas/sync", methods=("POST",), status=202, summary="Sync the areas now", tier=TIER_WRITE)
 @handle_api_errors
+@require_permission("OAN Area", "write")
 @validate_request(NoInput)
 @api_doc(
 	summary="Sync the areas now",
@@ -147,9 +149,9 @@ def sync_areas(**kwargs):
 
 @route("/campaign-sponsors", methods=("GET",), summary="List sponsors", tier=TIER_READ)
 @handle_api_errors
+@require_permission("Campaign Sponsor", "read")
 @api_doc(summary="List sponsors (clients)", tags=["Usage"])
 def list_sponsors():
-	frappe.has_permission("Campaign Sponsor", "read", throw=True)
 	rows = frappe.get_list(
 		"Campaign Sponsor", fields=["name", "sponsor_name", "registry_reference"], order_by="sponsor_name asc"
 	)
@@ -158,6 +160,7 @@ def list_sponsors():
 
 @route("/campaign-messages/count", methods=("POST",), summary="Count a message", tier=TIER_READ)
 @handle_api_errors
+@require_permission("OAN Campaign", "read")
 @validate_request(MessageText)
 @api_doc(
 	summary="Count a message",
@@ -166,7 +169,6 @@ def list_sponsors():
 	tags=["Campaigns"],
 )
 def count_message(**kwargs):
-	frappe.has_permission("OAN Campaign", "read", throw=True)
 	text = kwargs["text"]
 	bot_link = kwargs["bot_link"]
 	return success_response(data=messages.measure(messages.fill(text, bot_link)), message=_("Counted"))
@@ -174,10 +176,10 @@ def count_message(**kwargs):
 
 @route("/campaign-messages/preview", methods=("POST",), summary="Preview messages", tier=TIER_READ)
 @handle_api_errors
+@require_permission("OAN Campaign", "read")
 @validate_request(MessagePair)
 @api_doc(summary="Preview both messages", tags=["Campaigns"])
 def preview_messages(**kwargs):
-	frappe.has_permission("OAN Campaign", "read", throw=True)
 	message_en = kwargs["message_en"]
 	message_am = kwargs["message_am"]
 	bot_link = kwargs["bot_link"]

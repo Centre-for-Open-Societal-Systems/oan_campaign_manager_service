@@ -18,6 +18,7 @@ from frappe.utils import cint, getdate, now_datetime
 from oan_auth_service.api.utils import (
 	api_doc,
 	handle_api_errors,
+	require_permission,
 	success_response,
 	validate_request,
 )
@@ -64,6 +65,7 @@ def _empty() -> dict:
 
 @route("/campaign-statistics", methods=("GET",), summary="Home analytics", tier=TIER_READ)
 @handle_api_errors
+@require_permission("OAN Campaign", "read")
 @validate_request(OverviewQuery)
 @api_doc(
 	summary="Home analytics",
@@ -75,7 +77,6 @@ def _empty() -> dict:
 	tags=["Campaigns"],
 )
 def get_overview(**kwargs):
-	frappe.has_permission("OAN Campaign", "read", throw=True)
 	query = OverviewQuery(**kwargs)
 	filters, or_filters = campaign_filters(query)
 	if filters is None:
