@@ -19,8 +19,6 @@ NS="${CAMPAIGNS_NAMESPACE}"
 test -f "${CHART_TGZ}" || { echo "${CHART_TGZ} is missing: run ci/package-chart.sh first" >&2; exit 1; }
 echo "=== Deploying ${RELEASE} ${IMMUTABLE_TAG} to ${DEPLOY_ENV}, namespace ${NS} ==="
 
-kubectl get namespace "${NS}" >/dev/null 2>&1 || kubectl create namespace "${NS}"
-
 # The database root password the create-site job uses, copied from the frappe-common release
 # (the shared PostgreSQL of the OAN clusters). Skipped when that namespace does not exist.
 if kubectl get namespace frappe-common >/dev/null 2>&1; then
