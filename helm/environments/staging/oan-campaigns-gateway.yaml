@@ -38,3 +38,12 @@ web:
 # need no CORS here; keep this narrow.
 corsOriginRegexes:
   - https://campaigns\.qa\.oanstaging\.com
+
+# The Frappe desk (/app) on its own host, sent to the frappe nginx Service (templates/desk.yaml). Public on
+# this QA instance; `allowlist` (CIDRs) restricts it, `enabled: false` removes it.
+desk:
+  enabled: true
+  host: campaigns-service-desk.qa.oanstaging.com
+  serviceName: campaigns-frappe
+  port: 8080
+  allowlist: []

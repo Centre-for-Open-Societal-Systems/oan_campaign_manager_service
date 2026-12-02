@@ -44,4 +44,4 @@ frappe:
   jobs:
     createSite:
       # Fill in: the site name (the public host of the API).
-      siteName: campaigns-service.staging.example.invalid
+      siteName: campaigns-service.qa.oanstaging.com
