@@ -6,9 +6,29 @@ number shown here is the number the connector will enforce when it sends.
 
 import frappe
 from frappe import _
-from oan_messaging_service.sms import GSM7_BASIC, GSM7_EXTENSION, sms_parts
+from oan_messaging_service.sms import GSM7_BASIC, GSM7_EXTENSION
 
 MIN_PARTS, MAX_PARTS = 1, 3
+
+
+def sms_parts(text: str) -> int:
+	"""How many SMS parts ``text`` takes (GSM-7 160/153, Unicode 70/67)."""
+	if all(c in GSM7_BASIC or c in GSM7_EXTENSION for c in text):
+		sizes = [2 if c in GSM7_EXTENSION else 1 for c in text]
+		single, per_part = 160, 153
+	else:
+		sizes = [len(c.encode("utf-16-le")) // 2 for c in text]
+		single, per_part = 70, 67
+	if sum(sizes) <= single:
+		return 1
+	parts, room = 1, per_part
+	for size in sizes:
+		if size > room:
+			parts, room = parts + 1, per_part
+		room -= size
+	return parts
+
+
 PLACEHOLDER = "{bot_link}"
 SAMPLE_LINK = "https://bot.example.invalid/start"
 LANGUAGES = (("English", "message_en"), ("Amharic", "message_am"))

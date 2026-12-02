@@ -30,10 +30,11 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe.utils import cint, get_datetime, get_system_timezone, get_time, now_datetime
 from oan_messaging_service.api import queue_sms
-from oan_messaging_service.sms import clean_mobile, sms_parts
+from oan_messaging_service.sms import clean_mobile
 
 from oan_campaigns import clients, messages
 from oan_campaigns.clients import ENGLISH, SETTINGS, Person, UpstreamError, language_of
+from oan_campaigns.messages import sms_parts
 
 RECIPIENT = "Campaign Recipient"
 TARGET_AREA = "Campaign Target Area"
@@ -248,7 +249,6 @@ def queue_row(doc, row, text: dict, now: datetime | None, phone: str | None = No
 		reference_name=row.name,
 		event="campaign",
 		language=LANGUAGE_CODES[resolve_language(row.language)],
-		max_parts=cint(doc.max_parts) or 1,
 	)
 	if message:
 		row.db_set(

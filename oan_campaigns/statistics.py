@@ -82,23 +82,27 @@ def rollup_campaign(name: str, now: datetime | None = None) -> None:
 	doc = frappe.get_doc("OAN Campaign", name)
 	r_dt = frappe.qb.DocType("Campaign Recipient")
 	m_dt = frappe.qb.DocType("OAN Message")
+	m_meta = frappe.get_meta("OAN Message")
+	select_fields = [
+		r_dt.area_code,
+		r_dt.state,
+		r_dt.oan_message,
+		r_dt.sms_parts,
+		r_dt.queued_at,
+		m_dt.state.as_("outbox_state"),
+		m_dt.oan_status,
+		m_dt.attempts,
+		m_dt.error_code,
+	]
+	if m_meta.has_field("oan_failure_code"):
+		select_fields.append(m_dt.oan_failure_code)
+	if m_meta.has_field("oan_provider_status"):
+		select_fields.append(m_dt.oan_provider_status)
 	recipients = (
 		frappe.qb.from_(r_dt)
 		.left_join(m_dt)
 		.on(m_dt.name == r_dt.oan_message)
-		.select(
-			r_dt.area_code,
-			r_dt.state,
-			r_dt.oan_message,
-			r_dt.sms_parts,
-			r_dt.queued_at,
-			m_dt.state.as_("outbox_state"),
-			m_dt.oan_status,
-			m_dt.attempts,
-			m_dt.oan_failure_code,
-			m_dt.oan_provider_status,
-			m_dt.error_code,
-		)
+		.select(*select_fields)
 		.where(r_dt.campaign == name)
 		.run(as_dict=True)
 	)
