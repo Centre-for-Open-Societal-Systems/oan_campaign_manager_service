@@ -89,15 +89,24 @@ def rollup_campaign(name: str, now: datetime | None = None) -> None:
 		r_dt.oan_message,
 		r_dt.sms_parts,
 		r_dt.queued_at,
-		m_dt.state.as_("outbox_state"),
-		m_dt.oan_status,
 		m_dt.attempts,
-		m_dt.error_code,
 	]
-	if m_meta.has_field("oan_failure_code"):
+	if m_meta.has_field("status"):
+		select_fields.append(m_dt.status.as_("oan_status"))
+	elif m_meta.has_field("oan_status"):
+		select_fields.append(m_dt.oan_status)
+	if m_meta.has_field("state"):
+		select_fields.append(m_dt.state.as_("outbox_state"))
+	if m_meta.has_field("failure_code"):
+		select_fields.append(m_dt.failure_code.as_("oan_failure_code"))
+	elif m_meta.has_field("oan_failure_code"):
 		select_fields.append(m_dt.oan_failure_code)
-	if m_meta.has_field("oan_provider_status"):
+	if m_meta.has_field("provider_status"):
+		select_fields.append(m_dt.provider_status.as_("oan_provider_status"))
+	elif m_meta.has_field("oan_provider_status"):
 		select_fields.append(m_dt.oan_provider_status)
+	if m_meta.has_field("error_code"):
+		select_fields.append(m_dt.error_code)
 	recipients = (
 		frappe.qb.from_(r_dt)
 		.left_join(m_dt)
@@ -337,8 +346,9 @@ def daily(campaign: str, area_codes: list[str]) -> list[dict]:
 	if not area_codes:
 		return []
 	codes = [c for c in area_codes if c != NO_AREA]
+	status_col = "m.status" if frappe.get_meta("OAN Message").has_field("status") else "m.oan_status"
 	rows = frappe.db.sql(
-		"""select r.queued_at, m.oan_status from `tabCampaign Recipient` r
+		f"""select r.queued_at, {status_col} as oan_status from `tabCampaign Recipient` r
 		left join `tabOAN Message` m on m.name = r.oan_message
 		where r.campaign = %(campaign)s and coalesce(r.oan_message, '') != ''
 		and (r.area_code in %(codes)s or (%(none)s = 1 and coalesce(r.area_code, '') = ''))""",

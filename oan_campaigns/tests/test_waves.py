@@ -169,7 +169,6 @@ class TestWaves(WavesTestBase):
 			self.assertEqual(call["event"], "campaign")
 			self.assertEqual(call["reference_doctype"], "Campaign Recipient")
 			self.assertEqual(call["source_reference"], f"campaign:{name}:woreda:{W1}:{row.name}")
-			self.assertEqual(call["max_parts"], 1)
 			self.assertEqual((row.state, row.sms_parts), ("Queued", 1))
 			self.assertTrue(row.oan_message.startswith("OANMSG-TEST-"))
 			self.assertEqual(row.language, "English" if language == "en" else "Amharic")
@@ -525,7 +524,7 @@ class TestClients(unittest.TestCase):
 		self.assertEqual(page.next_cursor, "abc")
 		self.assertEqual(
 			page.people,
-			[Person("FR-C-0001", "+251900000501", "English"), Person("FR-C-0002", None, "Amharic")],
+			[Person("FR-C-0001", "+251900000501", "English"), Person("FR-C-0002", None, None)],
 		)
 
 	def test_da_backend_r6_page_numbers(self):

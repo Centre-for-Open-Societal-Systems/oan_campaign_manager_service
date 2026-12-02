@@ -70,21 +70,34 @@ class StatisticsTestBase(CampaignTestBase):
 		if not no_phone:
 			message = f"OANMSG-ST-{n:05d}"
 			doc = frappe.new_doc("OAN Message")
-			doc.update(
-				{
-					"name": message,
-					"recipient": f"+251900000{n % 1000:03d}",
-					"text": "test",
-					"purpose": "broadcast",
-					"source_reference": f"campaign:{campaign}:woreda:{woreda}:{n}",
-					"state": state,
-					"oan_status": oan_status,
-					"attempts": attempts,
-					"oan_failure_code": code,
-					"oan_provider_status": provider,
-					"error_code": error_code,
-				}
-			)
+			values = {
+				"name": message,
+				"recipient": f"+251900000{n % 1000:03d}",
+				"text": "test",
+				"purpose": "broadcast",
+				"source_reference": f"campaign:{campaign}:woreda:{woreda}:{n}",
+				"attempts": attempts,
+			}
+			if doc.meta.has_field("status"):
+				values.update(
+					{
+						"channel": "SMS",
+						"status": "Failed" if state in ("rejected", "conflict") else (oan_status or "Queued"),
+						"failure_code": code or error_code,
+						"provider_status": provider,
+					}
+				)
+			else:
+				values.update(
+					{
+						"state": state,
+						"oan_status": oan_status,
+						"oan_failure_code": code,
+						"oan_provider_status": provider,
+						"error_code": error_code,
+					}
+				)
+			doc.update(values)
 			doc.db_insert()
 		frappe.get_doc(
 			{
@@ -139,7 +152,10 @@ class TestRollup(StatisticsTestBase):
 
 	def test_a_second_roll_up_replaces_the_counts(self):
 		name = self.fixture()
-		frappe.db.set_value("OAN Message", {"oan_failure_code": "E205"}, "oan_status", "delivered")
+		if frappe.get_meta("OAN Message").has_field("status"):
+			frappe.db.set_value("OAN Message", {"failure_code": "E205"}, "status", "delivered")
+		else:
+			frappe.db.set_value("OAN Message", {"oan_failure_code": "E205"}, "oan_status", "delivered")
 		statistics.rollup_campaign(name)
 		w1 = self.row(name, W1)
 		self.assertEqual((w1.failed, w1.delivered), (2, 2))
