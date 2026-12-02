@@ -36,7 +36,6 @@ pipeline {
 
   environment {
     AWS_REGION          = 'ap-south-1'
-    AWS_ACCOUNT_ID      = '379220350808'
     FRAPPE_PATH         = 'https://github.com/frappe/frappe'
     FRAPPE_BRANCH       = 'v16.56.0'
     ECR_REPO            = 'eoan/oan-campaigns/campaigns-service'
@@ -66,6 +65,9 @@ pipeline {
       steps {
         sh '''#!/usr/bin/env bash
           set -euo pipefail
+          AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          case "${AWS_ACCOUNT_ID}" in *[!0-9]*|'') exit 1 ;; esac
+          test "${#AWS_ACCOUNT_ID}" = 12
           REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
           IMAGE_URI="${REGISTRY}/${ECR_REPO}"
           COMMIT="$(git rev-parse HEAD)"
