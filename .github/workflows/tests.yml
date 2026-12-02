@@ -55,15 +55,6 @@ jobs:
       AUTH_SERVICE_REF: develop
 
     steps:
-      - name: Check the connector access secret is set
-        env:
-          CONNECTOR_READ_TOKEN: ${{ secrets.CONNECTOR_READ_TOKEN }}
-        run: |
-          if [ -z "$CONNECTOR_READ_TOKEN" ]; then
-            echo "::error::Secret CONNECTOR_READ_TOKEN is missing. Add a fine-grained token with read-only Contents access to Centre-for-Open-Societal-Systems/oan_messaging_service under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
       - name: Check out this app
         uses: actions/checkout@v4
         with:
@@ -74,8 +65,8 @@ jobs:
         with:
           repository: Centre-for-Open-Societal-Systems/oan_messaging_service
           ref: develop
-          token: ${{ secrets.CONNECTOR_READ_TOKEN }}
           path: apps-src/oan_messaging_service
+          persist-credentials: false
 
       - name: Check out the auth service
         uses: actions/checkout@v4
