@@ -1,0 +1,73 @@
+{
+ "actions": [],
+ "autoname": "field:guard_key",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "guard_key",
+  "scope",
+  "contact_ref",
+  "failure_count",
+  "window_start",
+  "locked_until"
+ ],
+ "fields": [
+  {
+   "fieldname": "guard_key",
+   "fieldtype": "Data",
+   "label": "Guard Key",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "label": "Scope",
+   "options": "farmer\nstaff",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contact_ref",
+   "fieldtype": "Data",
+   "label": "Contact Ref",
+   "reqd": 1
+  },
+  {
+   "fieldname": "failure_count",
+   "fieldtype": "Int",
+   "label": "Failure Count",
+   "default": "0"
+  },
+  {
+   "fieldname": "window_start",
+   "fieldtype": "Datetime",
+   "label": "Window Start"
+  },
+  {
+   "fieldname": "locked_until",
+   "fieldtype": "Datetime",
+   "label": "Locked Until"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "OAN Bot Link Guard",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

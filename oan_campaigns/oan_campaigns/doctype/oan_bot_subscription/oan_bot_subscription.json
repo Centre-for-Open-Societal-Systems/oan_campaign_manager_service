@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "autoname": "field:contact_ref",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "contact_ref",
+  "chat_id",
+  "farmer_id",
+  "registered_phone_fp",
+  "linked_phone",
+  "same_number",
+  "language",
+  "updates_on",
+  "state",
+  "kebele_code",
+  "woreda_code",
+  "zone_code",
+  "region_code",
+  "linked_at",
+  "stopped_at",
+  "last_activity_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "contact_ref",
+   "fieldtype": "Data",
+   "label": "Contact Ref",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "chat_id",
+   "fieldtype": "Password",
+   "label": "Chat ID",
+   "reqd": 1
+  },
+  {
+   "fieldname": "farmer_id",
+   "fieldtype": "Data",
+   "label": "Farmer ID",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registered_phone_fp",
+   "fieldtype": "Data",
+   "label": "Registered Phone Fingerprint"
+  },
+  {
+   "fieldname": "linked_phone",
+   "fieldtype": "Password",
+   "label": "Alternate Phone"
+  },
+  {
+   "fieldname": "same_number",
+   "fieldtype": "Check",
+   "label": "Same Number",
+   "default": "1"
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "en\nam",
+   "default": "en"
+  },
+  {
+   "fieldname": "updates_on",
+   "fieldtype": "Check",
+   "label": "Updates On",
+   "default": "1"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "active\nstopped\nunreachable",
+   "default": "active",
+   "search_index": 1
+  },
+  {
+   "fieldname": "kebele_code",
+   "fieldtype": "Data",
+   "label": "Kebele Code",
+   "search_index": 1
+  },
+  {
+   "fieldname": "woreda_code",
+   "fieldtype": "Data",
+   "label": "Woreda Code",
+   "search_index": 1
+  },
+  {
+   "fieldname": "zone_code",
+   "fieldtype": "Data",
+   "label": "Zone Code",
+   "search_index": 1
+  },
+  {
+   "fieldname": "region_code",
+   "fieldtype": "Data",
+   "label": "Region Code",
+   "search_index": 1
+  },
+  {
+   "fieldname": "linked_at",
+   "fieldtype": "Datetime",
+   "label": "Linked At",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stopped_at",
+   "fieldtype": "Datetime",
+   "label": "Stopped At"
+  },
+  {
+   "fieldname": "last_activity_at",
+   "fieldtype": "Datetime",
+   "label": "Last Activity At"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "OAN Bot Subscription",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

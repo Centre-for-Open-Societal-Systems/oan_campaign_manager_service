@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "autoname": "field:broadcast_id",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "broadcast_id",
+  "idempotency_key",
+  "request_hash",
+  "area_level",
+  "area_codes",
+  "text_en",
+  "text_am",
+  "state",
+  "total_recipients",
+  "queued_count",
+  "failed_count",
+  "expires_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "broadcast_id",
+   "fieldtype": "Data",
+   "label": "Broadcast ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "request_hash",
+   "fieldtype": "Data",
+   "label": "Request Hash",
+   "reqd": 1
+  },
+  {
+   "fieldname": "area_level",
+   "fieldtype": "Select",
+   "label": "Area Level",
+   "options": "region\nzone\nworeda\nkebele",
+   "default": "kebele"
+  },
+  {
+   "fieldname": "area_codes",
+   "fieldtype": "Long Text",
+   "label": "Area Codes (JSON)"
+  },
+  {
+   "fieldname": "text_en",
+   "fieldtype": "Long Text",
+   "label": "Text (English)"
+  },
+  {
+   "fieldname": "text_am",
+   "fieldtype": "Long Text",
+   "label": "Text (Amharic)"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "pending\nrunning\ndone\nexpired",
+   "default": "pending",
+   "search_index": 1
+  },
+  {
+   "fieldname": "total_recipients",
+   "fieldtype": "Int",
+   "label": "Total Recipients",
+   "default": "0"
+  },
+  {
+   "fieldname": "queued_count",
+   "fieldtype": "Int",
+   "label": "Queued Count",
+   "default": "0"
+  },
+  {
+   "fieldname": "failed_count",
+   "fieldtype": "Int",
+   "label": "Failed Count",
+   "default": "0"
+  },
+  {
+   "fieldname": "expires_at",
+   "fieldtype": "Datetime",
+   "label": "Expires At"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "OAN Bot Broadcast",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
