@@ -41,7 +41,7 @@ iamServices:
   provider_id: 1
   issuer: "https://keycloak.{{ .Values.global.baseDomain }}/realms/staff"
   client_id: staff-portal
-  application: oan-campaigns-ui
+  application: oan-campaigns
 
 # Fields of `OAN Campaigns Settings`, written into the DB by the site-settings Job on every install
 # and upgrade (oan_campaigns.site_settings.sync). Field names are the DocType's; values are
