@@ -50,6 +50,7 @@ def main() -> None:
 			"oan_campaigns.rest.v1.reference",
 			"oan_campaigns.rest.v1.usage",
 			"oan_campaigns.rest.v1.settings",
+			"oan_campaigns.rest.v1.bot",
 		],
 		title="OAN Campaigns API",
 		description=DESCRIPTION,

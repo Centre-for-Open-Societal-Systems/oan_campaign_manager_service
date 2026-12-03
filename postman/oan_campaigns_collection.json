@@ -906,6 +906,47 @@
           }
         }
       ]
+    },
+    {
+      "name": "Bot",
+      "item": [
+        {
+          "name": "Telegram Bot API webhook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/telegram/webhook",
+            "description": "Receive one Telegram Bot API update (verified by X-Telegram-Bot-Api-Secret-Token)."
+          }
+        },
+        {
+          "name": "Create a Telegram broadcast",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts",
+            "description": "Create a Telegram broadcast"
+          }
+        },
+        {
+          "name": "Get Telegram broadcast progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts/{{campaign}}",
+            "description": "Get Telegram broadcast progress"
+          }
+        },
+        {
+          "name": "List Telegram broadcast recipients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts/{{campaign}}/telegram-recipients",
+            "description": "List Telegram broadcast recipients"
+          }
+        }
+      ]
     }
   ]
 }

@@ -208,9 +208,35 @@ services:
       tier: public-reference
       auth: public
     uris:
+    - /v1/bot/broadcasts/:broadcast_id
+    - /v1/bot/broadcasts/:broadcast_id/telegram-recipients
     - /v1/campaigns/health
     methods:
     - GET
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: local
+        allow_degradation: true
+  - name: oan-campaigns-public-reference-public-post
+    description: public-reference
+    labels:
+      app: oan-campaigns
+      tier: public-reference
+      auth: public
+    uris:
+    - /v1/bot/broadcasts
+    - /v1/telegram/webhook
+    methods:
+    - POST
     plugins:
       limit-count:
         rules:
@@ -230,6 +256,8 @@ services:
       tier: preflight
       auth: public
     uris:
+    - /v1/bot
+    - /v1/bot/*
     - /v1/campaign-areas
     - /v1/campaign-areas/*
     - /v1/campaign-messages
@@ -246,5 +274,7 @@ services:
     - /v1/campaign-usage/*
     - /v1/campaigns
     - /v1/campaigns/*
+    - /v1/telegram
+    - /v1/telegram/*
     methods:
     - OPTIONS
