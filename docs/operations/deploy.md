@@ -36,11 +36,11 @@ and the site name.
 
 In namespace `campaigns`:
 
-| Secret                    | Keys                                                                         | Used for                                                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `oan-campaigns-secrets`   | `keycloak_client_secret`, `master_data_token`, `event_token` (each optional) | the service account that reads people and areas; the Master Data token when the Geo API is used; the registration event token |
+| Secret                    | Keys                                                                                   | Used for                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `oan-campaigns-secrets`   | `keycloak_client_secret`, `master_data_token`, `event_token` (each optional)           | the service account that reads people and areas; the Master Data token when the Geo API is used; the registration event token |
 | `oan-campaigns-messaging` | `client_secret`, `client_key`, `callback_secret`, `telegram_bot_token` (each optional) | 8028 SMS gateway credentials and Telegram bot token for `oan_messaging_service`                                               |
-| `oan-campaigns-sentry`    | `dsn`                                                                        | optional                                                                                                                      |
+| `oan-campaigns-sentry`    | `dsn`                                                                                  | optional                                                                                                                      |
 
 ```bash
 kubectl -n campaigns create secret generic oan-campaigns-secrets \
