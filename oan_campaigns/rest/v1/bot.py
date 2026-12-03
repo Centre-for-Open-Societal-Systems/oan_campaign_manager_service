@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import frappe
-from oan_auth_service.api.responses import error_response
 from werkzeug.wrappers import Response
 
 from oan_campaigns.bot import broadcasts, conversation, crypto
@@ -20,9 +19,13 @@ def _json_response(payload: dict, status: int = 200) -> Response:
 	return Response(json.dumps(payload), status=status, mimetype="application/json")
 
 
+def _error_response(message: str, code: str, status: int) -> Response:
+	return _json_response({"status": "error", "code": code, "message": message}, status=status)
+
+
 def _require_broadcast_bearer() -> Response | None:
 	if not broadcasts.bearer_authorized(frappe.get_request_header("Authorization")):
-		return error_response(message="Unauthenticated", code="AUTHENTICATION_ERROR", status=401)
+		return _error_response("Unauthenticated", "AUTHENTICATION_ERROR", 401)
 	return None
 
 
@@ -72,21 +75,21 @@ def create_broadcast():
 		return err
 	key = (frappe.get_request_header("Idempotency-Key") or "").strip()
 	if not key or len(key) > 128:
-		return error_response(message="Idempotency-Key header is required", code="VALIDATION_ERROR", status=422)
+		return _error_response("Idempotency-Key header is required", "VALIDATION_ERROR", 422)
 	raw = frappe.request.get_data() or b""
 	if len(raw) > MAX_BODY_BYTES:
-		return error_response(message="Payload too large", code="VALIDATION_ERROR", status=413)
+		return _error_response("Payload too large", "VALIDATION_ERROR", 413)
 	try:
 		body = json.loads(raw)
 		if not isinstance(body, dict):
 			raise ValueError
 	except ValueError:
-		return error_response(message="Invalid JSON body", code="VALIDATION_ERROR", status=422)
+		return _error_response("Invalid JSON body", "VALIDATION_ERROR", 422)
 	try:
 		status, out = broadcasts.create_broadcast(key, body)
 		frappe.db.commit()  # nosemgrep -- commit broadcast before returning 202
 	except broadcasts.BroadcastError as exc:
-		return error_response(message=exc.message, code=exc.code.upper(), status=exc.status)
+		return _error_response(exc.message, exc.code.upper(), exc.status)
 	return _json_response(out, status=status)
 
 
@@ -103,7 +106,7 @@ def get_broadcast(broadcast_id: str):
 	try:
 		return _json_response(broadcasts.get_progress(broadcast_id), status=200)
 	except broadcasts.BroadcastError as exc:
-		return error_response(message=exc.message, code=exc.code.upper(), status=exc.status)
+		return _error_response(exc.message, exc.code.upper(), exc.status)
 
 
 @route(  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
@@ -120,4 +123,4 @@ def get_broadcast_recipients(broadcast_id: str):
 	try:
 		return _json_response(broadcasts.telegram_recipients(broadcast_id, cursor=cursor), status=200)
 	except broadcasts.BroadcastError as exc:
-		return error_response(message=exc.message, code=exc.code.upper(), status=exc.status)
+		return _error_response(exc.message, exc.code.upper(), exc.status)

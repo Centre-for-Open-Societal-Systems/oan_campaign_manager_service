@@ -113,7 +113,12 @@ class TestRoutes(ApiTestBase):
 			"/api/v1/bot/broadcasts/<broadcast_id>/telegram-recipients",
 		}
 		for p in public_paths:
-			self.assertEqual(declared[(p, "POST" if p in {"/api/v1/telegram/webhook", "/api/v1/bot/broadcasts"} else "GET")], "public")
+			self.assertEqual(
+				declared[
+					(p, "POST" if p in {"/api/v1/telegram/webhook", "/api/v1/bot/broadcasts"} else "GET")
+				],
+				"public",
+			)
 		for key, auth in declared.items():
 			if key[0] not in public_paths:
 				self.assertEqual(auth, "jwt", msg=key)

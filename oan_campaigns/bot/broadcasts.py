@@ -38,7 +38,9 @@ def bearer_authorized(auth_header: str | None) -> bool:
 	scheme, _, token = auth_header.partition(" ")
 	if scheme.lower() != "bearer" or not token.strip():
 		return False
-	expected_raw = frappe.get_cached_doc(SETTINGS).get_password("bot_broadcast_token", raise_exception=False) or ""
+	expected_raw = (
+		frappe.get_cached_doc(SETTINGS).get_password("bot_broadcast_token", raise_exception=False) or ""
+	)
 	tokens = [t.strip() for t in expected_raw.split(",") if t.strip()]
 	return any(crypto.same_secret(token.strip(), expected) for expected in tokens)
 
@@ -56,7 +58,9 @@ def create_broadcast(idempotency_key: str, payload: dict[str, Any]) -> tuple[int
 	)
 	if existing:
 		if existing.request_hash != req_hash:
-			raise BroadcastError(409, "idempotency_conflict", "Idempotency-Key reused with a different payload")
+			raise BroadcastError(
+				409, "idempotency_conflict", "Idempotency-Key reused with a different payload"
+			)
 		return 200, {
 			"broadcast_id": existing.name,
 			"state": existing.state,
@@ -184,7 +188,9 @@ def dispatch_pending(batch_size: int = 200) -> int:
 				{"state": "failed", "failure_reason": "expired"},
 			)
 			bc.state = "expired"
-			bc.failed_count = frappe.db.count("OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "failed"})
+			bc.failed_count = frappe.db.count(
+				"OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "failed"}
+			)
 			bc.save(ignore_permissions=True)
 			continue
 
@@ -240,8 +246,12 @@ def dispatch_pending(batch_size: int = 200) -> int:
 				)
 
 		remaining = frappe.db.count("OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "pending"})
-		bc.queued_count = frappe.db.count("OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "queued"})
-		bc.failed_count = frappe.db.count("OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "failed"})
+		bc.queued_count = frappe.db.count(
+			"OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "queued"}
+		)
+		bc.failed_count = frappe.db.count(
+			"OAN Bot Broadcast Recipient", {"broadcast": bid, "state": "failed"}
+		)
 		if remaining == 0:
 			bc.state = "done"
 		bc.save(ignore_permissions=True)

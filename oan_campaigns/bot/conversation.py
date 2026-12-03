@@ -255,7 +255,9 @@ def handle_update(ref: str, update_id: int, msg: dict[str, Any], now: datetime |
 	elif command == "/menu" or text in texts.labels(texts.BTN_MAIN_MENU):
 		t.clear_step()
 		t.reply(texts.MENU_MAIN, markup=t.main_menu())
-	elif step == STEP_LANGUAGE and text in (texts.labels(texts.BTN_LANG_EN) | texts.labels(texts.BTN_LANG_AM)):
+	elif step == STEP_LANGUAGE and text in (
+		texts.labels(texts.BTN_LANG_EN) | texts.labels(texts.BTN_LANG_AM)
+	):
 		_set_language(t, "en" if text in texts.labels(texts.BTN_LANG_EN) else "am")
 	elif text in texts.labels(texts.BTN_LINK_FARMER_ID):
 		t.set_step(STEP_FARMER_ID)

@@ -154,7 +154,9 @@ def farmer_verify(
 	sub.chat_id = str(chat_id)
 	sub.farmer_id = req.farmer_id
 	sub.registered_phone_fp = req.registered_phone_fp
-	sub.linked_phone = req.get_password("linked_phone", raise_exception=False) if not req.same_number else None
+	sub.linked_phone = (
+		req.get_password("linked_phone", raise_exception=False) if not req.same_number else None
+	)
 	sub.same_number = req.same_number
 	sub.language = language if language in texts.LANGUAGES else texts.DEFAULT_LANGUAGE
 	sub.updates_on = 1
