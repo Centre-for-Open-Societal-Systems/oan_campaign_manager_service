@@ -36,7 +36,16 @@
   "event_token",
   "farmers_event_campaign",
   "staff_event_campaign",
-  "participants_event_campaign"
+  "participants_event_campaign",
+  "sec_telegram_bot",
+  "telegram_webhook_secret",
+  "bot_contact_ref_key",
+  "bot_auth_url",
+  "bot_broadcast_token",
+  "col_telegram_bot",
+  "bot_retention_days",
+  "bot_update_id_days",
+  "bot_conversation_minutes"
  ],
  "fields": [
   {
@@ -248,6 +257,58 @@
    "fieldtype": "Link",
    "label": "Always-on Campaign for Participants",
    "options": "OAN Campaign"
+  },
+  {
+   "fieldname": "sec_telegram_bot",
+   "fieldtype": "Section Break",
+   "label": "Telegram Bot"
+  },
+  {
+   "fieldname": "telegram_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Telegram Webhook Secret",
+   "description": "Checked against X-Telegram-Bot-Api-Secret-Token on /api/v1/telegram/webhook"
+  },
+  {
+   "fieldname": "bot_contact_ref_key",
+   "fieldtype": "Password",
+   "label": "Bot Contact Ref Key",
+   "description": "Base64 secret for HMAC-SHA256 contact_ref and phone fingerprints (auto-generated if empty)"
+  },
+  {
+   "fieldname": "bot_auth_url",
+   "fieldtype": "Data",
+   "label": "Bot Auth OTP URL",
+   "description": "Auth service base URL for linking OTP (/link-otp, /link-otp/verify)"
+  },
+  {
+   "fieldname": "bot_broadcast_token",
+   "fieldtype": "Password",
+   "label": "Bot Broadcast Token",
+   "description": "Bearer token(s), comma-separated, for DA backend calling /api/v1/bot/broadcasts"
+  },
+  {
+   "fieldname": "col_telegram_bot",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "bot_retention_days",
+   "fieldtype": "Int",
+   "label": "Stopped Retention (days)",
+   "default": "90"
+  },
+  {
+   "fieldname": "bot_update_id_days",
+   "fieldtype": "Int",
+   "label": "Update Dedupe Retention (days)",
+   "default": "30"
+  },
+  {
+   "fieldname": "bot_conversation_minutes",
+   "fieldtype": "Int",
+   "label": "Conversation Step Timeout (minutes)",
+   "default": "30"
   }
  ],
  "index_web_pages_for_search": 0,

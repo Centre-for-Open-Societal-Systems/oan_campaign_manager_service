@@ -188,16 +188,31 @@ def _events_only_row(campaign: str, code: str) -> str:
 	return row.name
 
 
-def linked_counts(doc) -> dict[str, int] | None:
-	"""{woreda: new links} for an invitation campaign; None when it does not apply (an
-	announcement, no audience Bot Services counts, no URL, or Bot Services unavailable)."""
-	if doc.purpose != "Invitation" or doc.audience not in ("Farmers", "Staff"):
+def _local_linked_counts(audience: str, since: date) -> dict[str, int] | None:
+	"""Count active links by woreda from local OAN Bot Subscription / OAN Bot Staff Link."""
+	if audience != "Farmers":
 		return None
-	if not frappe.get_cached_doc(SETTINGS).bot_services_url:
+	rows = frappe.db.sql(
+		"""SELECT woreda_code, COUNT(*) AS n
+		FROM "tabOAN Bot Subscription"
+		WHERE state = 'active' AND woreda_code IS NOT NULL AND woreda_code != ''
+		  AND linked_at >= %s
+		GROUP BY woreda_code""",
+		(since,),
+		as_dict=True,
+	)
+	return {r.woreda_code: cint(r.n) for r in rows}
+
+
+def linked_counts(doc) -> dict[str, int] | None:
+	"""{woreda: new links} for an invitation campaign; None when it does not apply."""
+	if doc.purpose != "Invitation" or doc.audience not in ("Farmers", "Staff"):
 		return None
 	since = campaign_start(doc)
 	if not since:
 		return None
+	if not frappe.get_cached_doc(SETTINGS).bot_services_url:
+		return _local_linked_counts(doc.audience, since)
 	key = "farmer_links" if doc.audience == "Farmers" else "staff_links"
 	try:
 		counts = clients.bot_services_client().counts(since.isoformat())
