@@ -2195,6 +2195,204 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateSettings'
+  /api/v1/telegram/webhook:
+    post:
+      tags:
+      - Bot
+      summary: Telegram Bot API webhook
+      description: Receive one Telegram Bot API update (verified by X-Telegram-Bot-Api-Secret-Token).
+      operationId: post_api_v1_telegram_webhook
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      x-legacy-rpc-method: oan_campaigns.rest.v1.bot.telegram_webhook
+      x-gateway-tier: public-reference
+      security: []
+  /api/v1/bot/broadcasts:
+    post:
+      tags:
+      - Bot
+      summary: Create a Telegram broadcast
+      description: Create a Telegram broadcast
+      operationId: post_api_v1_bot_broadcasts
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      x-legacy-rpc-method: oan_campaigns.rest.v1.bot.create_broadcast
+      x-gateway-tier: public-reference
+      security: []
+  /api/v1/bot/broadcasts/{broadcast_id}:
+    get:
+      tags:
+      - Bot
+      summary: Get Telegram broadcast progress
+      description: Get Telegram broadcast progress
+      operationId: get_api_v1_bot_broadcasts_broadcast_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      parameters:
+      - name: broadcast_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Broadcast Id identifier
+      x-legacy-rpc-method: oan_campaigns.rest.v1.bot.get_broadcast
+      x-gateway-tier: public-reference
+      security: []
+  /api/v1/bot/broadcasts/{broadcast_id}/telegram-recipients:
+    get:
+      tags:
+      - Bot
+      summary: List Telegram broadcast recipients
+      description: List Telegram broadcast recipients
+      operationId: get_api_v1_bot_broadcasts_broadcast_id_telegram_recipients
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      parameters:
+      - name: broadcast_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Broadcast Id identifier
+      x-legacy-rpc-method: oan_campaigns.rest.v1.bot.get_broadcast_recipients
+      x-gateway-tier: public-reference
+      security: []
 components:
   securitySchemes:
     BearerAuth:

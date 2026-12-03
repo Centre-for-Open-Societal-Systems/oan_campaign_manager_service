@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import frappe
+from oan_auth_service.api.utils import api_doc
 from werkzeug.wrappers import Response
 
 from oan_campaigns.bot import broadcasts, conversation, crypto
@@ -36,6 +37,7 @@ def _require_broadcast_bearer() -> Response | None:
 	summary="Telegram Bot API webhook",
 	tier=TIER_PUBLIC,
 )
+@api_doc(summary="Telegram Bot API webhook", tags=TAGS)
 def telegram_webhook():
 	"""Receive one Telegram Bot API update (verified by X-Telegram-Bot-Api-Secret-Token)."""
 	expected = frappe.get_cached_doc(SETTINGS).get_password("telegram_webhook_secret", raise_exception=False)
@@ -70,6 +72,7 @@ def telegram_webhook():
 	summary="Create a Telegram broadcast to linked subscribers",
 	tier=TIER_PUBLIC,
 )
+@api_doc(summary="Create a Telegram broadcast", tags=TAGS)
 def create_broadcast():
 	if err := _require_broadcast_bearer():
 		return err
@@ -100,6 +103,7 @@ def create_broadcast():
 	summary="Get Telegram broadcast progress",
 	tier=TIER_PUBLIC,
 )
+@api_doc(summary="Get Telegram broadcast progress", tags=TAGS)
 def get_broadcast(broadcast_id: str):
 	if err := _require_broadcast_bearer():
 		return err
@@ -116,6 +120,7 @@ def get_broadcast(broadcast_id: str):
 	summary="List Telegram broadcast recipients",
 	tier=TIER_PUBLIC,
 )
+@api_doc(summary="List Telegram broadcast recipients", tags=TAGS)
 def get_broadcast_recipients(broadcast_id: str):
 	if err := _require_broadcast_bearer():
 		return err
