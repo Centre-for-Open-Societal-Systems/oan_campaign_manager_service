@@ -315,12 +315,17 @@ class TestSources(AreasTestBase):
 		self.assertEqual(headers["Authorization"], "Bearer tok")
 		self.assertEqual(headers["X-CSRF-Token"], cookies["X-CSRF-Token"])
 
-	def test_beneficiary_api_gets_the_configured_code_format(self):
+	def test_beneficiary_api_filters_by_area_name(self):
 		tokens = mock.Mock(token=mock.Mock(return_value="t"))
-		client = clients.BeneficiaryClient("https://farmer-registry.example.invalid", tokens, 5)
-		client.code_format = "Level-prefixed unit id"
-		with mock.patch.object(
-			clients.requests, "get", return_value=_Response({"items": [], "next_cursor": None})
-		) as get:
+		client = clients.BeneficiaryClient("https://staff-farmer-registry.example.invalid", tokens, 5)
+		ok = {
+			"response_header": {"response_status": "SUCCESS"},
+			"response_body": {"pagination_response": {"number_of_pages": 0}, "response_payload": []},
+		}
+		with (
+			mock.patch.object(clients.frappe.db, "get_value", return_value="Hintalo"),
+			mock.patch.object(clients.requests, "post", return_value=_Response(ok)) as post,
+		):
 			client.page("ET040801", None, 10)
-		self.assertEqual(get.call_args.kwargs["params"]["code"], "woreda-ET040801")
+		filter_by = post.call_args.kwargs["json"]["request_body"]["pagination_request"]["filter_by"]
+		self.assertIn('"woreda_name": {"eq": "Hintalo"}', filter_by)

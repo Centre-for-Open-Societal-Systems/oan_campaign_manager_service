@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "autoname": "field:audience_name",
+ "creation": "2026-12-03 10:40:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "audience_name",
+  "enabled",
+  "base_url",
+  "register_id",
+  "area_filter_by",
+  "phone_field",
+  "language_field",
+  "reference_prefix"
+ ],
+ "fields": [
+  {
+   "fieldname": "audience_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Audience",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "description": "OpenG2P staff API base URL, e.g. https://staff-farmer.example.invalid",
+   "fieldname": "base_url",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Registry Base URL"
+  },
+  {
+   "description": "OpenG2P register UUID passed to /register-data/search_in_a_register",
+   "fieldname": "register_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Register ID"
+  },
+  {
+   "default": "area_code",
+   "description": "Whether the register's filter_schema filters by area_name (e.g. woreda_name) or area_code (e.g. woreda_code).",
+   "fieldname": "area_filter_by",
+   "fieldtype": "Select",
+   "label": "Area Filter By",
+   "options": "area_name\narea_code",
+   "reqd": 1
+  },
+  {
+   "default": "primary_phone_number",
+   "fieldname": "phone_field",
+   "fieldtype": "Data",
+   "label": "Phone Field"
+  },
+  {
+   "default": "language_spoken",
+   "fieldname": "language_field",
+   "fieldtype": "Data",
+   "label": "Language Field"
+  },
+  {
+   "description": "Optional prefix for recipient reference, e.g. DA:",
+   "fieldname": "reference_prefix",
+   "fieldtype": "Data",
+   "label": "Reference Prefix"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 10:40:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "Campaign Audience",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Campaign Manager"
+  },
+  {
+   "read": 1,
+   "role": "Campaign Approver"
+  },
+  {
+   "read": 1,
+   "role": "Campaign Viewer"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

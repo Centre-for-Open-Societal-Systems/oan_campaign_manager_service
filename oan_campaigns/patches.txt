@@ -2,3 +2,4 @@
 
 [post_model_sync]
 oan_campaigns.patches.move_area_text_to_note
+oan_campaigns.patches.seed_campaign_audiences
