@@ -5,6 +5,7 @@ scheduler's commits are switched off, so each test rolls back. Times are set in
 Africa/Addis_Ababa on today's date. Test data only: +251900000xxx and example.invalid.
 """
 
+import json
 import unittest
 from datetime import datetime
 from typing import ClassVar
@@ -502,51 +503,106 @@ class TestClients(unittest.TestCase):
 		patcher.start()
 		self.addCleanup(patcher.stop)
 
-	def test_beneficiary_api_cursor_paging(self):
-		client = clients.BeneficiaryClient("https://farmer-registry.example.invalid", self.tokens, 5)
+	def test_beneficiary_api_register_search(self):
+		client = clients.BeneficiaryClient("https://staff-farmer-registry.example.invalid", self.tokens, 5)
 		body = {
-			"items": [
-				{"farmer_id": "FR-C-0001", "primary_phone": "+251900000501", "language_spoken": "en"},
-				{"farmer_id": "FR-C-0002", "primary_phone": None, "language_spoken": None},
-			],
-			"next_cursor": "abc",
+			"response_header": {"response_status": "SUCCESS"},
+			"response_body": {
+				"pagination_response": {"number_of_items": 2, "number_of_pages": 2},
+				"response_payload": [
+					{
+						"internal_record_id": "rec-1",
+						"functional_record_id": "FR-C-0001",
+						"display_fields": [
+							{"field_name": "primary_phone_number", "value": "+251900000501", "order": 1},
+							{"field_name": "language_spoken", "value": "en", "order": 2},
+						],
+					},
+					{
+						"internal_record_id": "rec-2",
+						"functional_record_id": "FR-C-0002",
+						"display_fields": [],
+					},
+				],
+			},
 		}
-		with mock.patch.object(clients.requests, "get", return_value=_Response(body)) as get:
+		with (
+			mock.patch.object(clients.frappe.db, "get_value", return_value="Test Woreda"),
+			mock.patch.object(clients.requests, "post", return_value=_Response(body)) as post,
+		):
 			page = client.page(W1, None, 500)
-			client.page(W1, "abc", 500)
+			client.page(W1, "2", 500)
 		self.assertEqual(
-			get.call_args_list[0].args[0], "https://farmer-registry.example.invalid/api/v1/farmers"
+			post.call_args_list[0].args[0],
+			"https://staff-farmer-registry.example.invalid/register-data/search_in_a_register",
 		)
-		first, second = (c.kwargs["params"] for c in get.call_args_list)
-		self.assertEqual(first, {"level": "woreda", "code": W1, "record_status": "ACTIVE", "page_size": 500})
-		self.assertEqual(second["cursor"], "abc")
-		self.assertEqual(get.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer tok-1")
-		self.assertEqual(page.next_cursor, "abc")
+		first = post.call_args_list[0].kwargs["json"]["request_body"]
+		second = post.call_args_list[1].kwargs["json"]["request_body"]
+		self.assertEqual(first["request_payload"], {"register_id": client.register_id})
+		self.assertEqual(first["pagination_request"]["current_page"], 1)
+		self.assertEqual(
+			json.loads(first["pagination_request"]["filter_by"]),
+			{"woreda_name": {"eq": "Test Woreda"}, "record_status": {"eq": "ACTIVE"}},
+		)
+		self.assertEqual(second["pagination_request"]["current_page"], 2)
+		self.assertEqual(post.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer tok-1")
+		self.assertEqual(
+			post.call_args_list[0].kwargs["headers"]["X-CSRF-Token"],
+			post.call_args_list[0].kwargs["cookies"]["X-CSRF-Token"],
+		)
+		self.assertEqual(page.next_cursor, "2")
 		self.assertEqual(
 			page.people,
 			[Person("FR-C-0001", "+251900000501", "English"), Person("FR-C-0002", None, None)],
 		)
 
-	def test_da_backend_r6_page_numbers(self):
-		client = clients.StaffClient("https://da.example.invalid/api/v1/da-services", self.tokens, 5)
+	def test_da_registry_register_search(self):
+		client = clients.StaffClient("https://staff-da-registry.example.invalid", self.tokens, 5)
 		body = {
-			"items": [
-				{"ref": "DA-C-0001", "register": "DA", "mobile": "+251900000601", "preferred_language": "am"}
-			],
-			"page": 1,
-			"page_size": 2,
-			"next_page": 2,
+			"response_header": {"response_status": "SUCCESS"},
+			"response_body": {
+				"pagination_response": {"number_of_items": 2, "number_of_pages": 2},
+				"response_payload": [
+					{
+						"internal_record_id": "da-1",
+						"functional_record_id": "DA-C-0001",
+						"display_fields": [
+							{"field_name": "mobile_number", "value": "+251900000601", "order": 1},
+							{"field_name": "preferred_language", "value": "am", "order": 2},
+						],
+					}
+				],
+			},
 		}
-		last = {**body, "page": 2, "next_page": None}
+		last = {
+			"response_header": {"response_status": "SUCCESS"},
+			"response_body": {
+				"pagination_response": {"number_of_items": 2, "number_of_pages": 2},
+				"response_payload": [],
+			},
+		}
 		with mock.patch.object(
-			clients.requests, "get", side_effect=[_Response(body), _Response(last)]
-		) as get:
+			clients.requests, "post", side_effect=[_Response(body), _Response(last)]
+		) as post:
 			page = client.page(W1, None, 2)
 			end = client.page(W1, page.next_cursor, 2)
 		self.assertEqual(
-			get.call_args_list[0].args[0], "https://da.example.invalid/api/v1/da-services/staff-by-area"
+			post.call_args_list[0].args[0],
+			"https://staff-da-registry.example.invalid/register-data/search_in_a_register",
 		)
-		self.assertEqual([c.kwargs["params"]["page"] for c in get.call_args_list], [1, 2])
+		self.assertEqual(
+			[
+				c.kwargs["json"]["request_body"]["pagination_request"]["current_page"]
+				for c in post.call_args_list
+			],
+			[1, 2],
+		)
+		self.assertEqual(
+			json.loads(
+				post.call_args_list[0].kwargs["json"]["request_body"]["pagination_request"]["filter_by"]
+			),
+			{"woreda_code": {"eq": W1}, "record_status": {"eq": "ACTIVE"}},
+		)
 		self.assertEqual((page.next_cursor, end.next_cursor), ("2", None))
 		self.assertEqual(page.people, [Person("DA:DA-C-0001", "+251900000601", "Amharic")])
 
@@ -571,15 +627,20 @@ class TestClients(unittest.TestCase):
 		self.assertEqual(len(self.endpoint.calls), 2)
 
 	def test_a_401_gets_one_fresh_token(self):
-		client = clients.StaffClient("https://da.example.invalid/api/v1/da-services", self.tokens, 5)
-		ok = _Response({"items": [], "page": 1, "page_size": 2, "next_page": None})
-		with mock.patch.object(clients.requests, "get", side_effect=[_Response({}, 401), ok]) as get:
+		client = clients.StaffClient("https://staff-da-registry.example.invalid", self.tokens, 5)
+		ok = _Response(
+			{
+				"response_header": {"response_status": "SUCCESS"},
+				"response_body": {"pagination_response": {"number_of_pages": 0}, "response_payload": []},
+			}
+		)
+		with mock.patch.object(clients.requests, "post", side_effect=[_Response({}, 401), ok]) as post:
 			client.page(W1, None, 2)
 		self.assertEqual(
-			[c.kwargs["headers"]["Authorization"] for c in get.call_args_list],
+			[c.kwargs["headers"]["Authorization"] for c in post.call_args_list],
 			["Bearer tok-1", "Bearer tok-2"],
 		)
-		with mock.patch.object(clients.requests, "get", return_value=_Response({}, 401)):
+		with mock.patch.object(clients.requests, "post", return_value=_Response({}, 401)):
 			with self.assertRaises(UpstreamError) as caught:
 				client.page(W1, None, 2)
 		self.assertEqual(caught.exception.code, "http_401")  # a second 401 is not retried again
@@ -624,9 +685,12 @@ class TestClients(unittest.TestCase):
 			clients.people_client("Participants")
 
 	def test_upstream_errors(self):
-		client = clients.StaffClient("https://da.example.invalid/api/v1/da-services", self.tokens, 5)
-		for response, code in ((_Response({}, 503), "http_503"), (_Response({"items": "x"}), "malformed")):
-			with mock.patch.object(clients.requests, "get", return_value=response):
+		client = clients.StaffClient("https://staff-da-registry.example.invalid", self.tokens, 5)
+		for response, code in (
+			(_Response({}, 503), "http_503"),
+			(_Response({"response_header": {"response_status": "ERROR"}}), "malformed"),
+		):
+			with mock.patch.object(clients.requests, "post", return_value=response):
 				with self.assertRaises(UpstreamError) as caught:
 					client.page(W1, None, 2)
 			self.assertEqual(caught.exception.code, code)

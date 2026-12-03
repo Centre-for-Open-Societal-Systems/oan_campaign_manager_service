@@ -1,9 +1,9 @@
 """Read-only clients for the people a campaign reaches.
 
-* Farmers: the beneficiary API, ``GET /api/v1/farmers?level=woreda&code=`` with cursor
-  paging (``BENEFICIARY-API-REQUIREMENTS.md`` in the DA broadcast kit).
-* Staff: the DA backend, R6 ``GET /staff-by-area`` with page numbers (contract
-  ``da-backend.openapi.yaml`` 0.3.0).
+* Farmers: Farmer Registry staff API, ``POST /register-data/search_in_a_register``
+  (register ``a1a4d25a-1cd4-4356-abac-985a0b3c6bcd``, filtered by area name).
+* Staff: DA Registry staff API, ``POST /register-data/search_in_a_register``
+  (register ``6f1c2d8e-4a7b-4c3e-9d2f-8b5a1e7c3f90``, filtered by area code).
 
 Both answer the same ``Page`` of ``Person``: a reference, a phone (or None) and a
 language, so the scheduler treats the two audiences the same way. Phone numbers stay in
@@ -14,8 +14,11 @@ registration event that waits for the sending hours (see api.py).
 
 from __future__ import annotations
 
+import json
 import time
+import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import frappe
 import requests
@@ -129,12 +132,34 @@ class _Client:
 		self.tokens = tokens
 		self.timeout = timeout
 
-	def _get(self, params: dict) -> dict:
+	def _post(self, payload: dict, pagination: dict | None = None) -> dict:
+		csrf = uuid.uuid4().hex
+		body_out = {
+			"request_header": {
+				"request_id": uuid.uuid4().hex,
+				"request_timestamp": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+				"sender_app_mnemonic": "oan-campaigns",
+				"sender_app_url": self.base_url,
+			},
+			"request_body": {
+				"request_payload": payload,
+				**({"pagination_request": pagination} if pagination is not None else {}),
+			},
+		}
 		for attempt in (1, 2):
-			headers = {"Accept": "application/json", "Authorization": f"Bearer {self.tokens.token()}"}
+			headers = {
+				"Accept": "application/json",
+				"Content-Type": "application/json",
+				"Authorization": f"Bearer {self.tokens.token()}",
+				"X-CSRF-Token": csrf,
+			}
 			try:
-				response = requests.get(
-					self.base_url + self.path, params=params, headers=headers, timeout=self.timeout
+				response = requests.post(
+					self.base_url + self.path,
+					json=body_out,
+					headers=headers,
+					cookies={"X-CSRF-Token": csrf},
+					timeout=self.timeout,
 				)
 			except requests.RequestException:
 				raise UpstreamError("unreachable") from None
@@ -153,54 +178,91 @@ class _Client:
 		return body
 
 
-class BeneficiaryClient(_Client):
-	path = "/api/v1/farmers"
-	code_format: str | None = None  # "Level-prefixed unit id" sends <level>-<code> (B-1)
-
-	def page(self, area_code: str, cursor: str | None, page_size: int, level: str = "Woreda") -> Page:
-		lvl = (level or "Woreda").lower()
-		code = f"{lvl}-{area_code}" if self.code_format == "Level-prefixed unit id" else area_code
-		params = {"level": lvl, "code": code, "record_status": "ACTIVE", "page_size": page_size}
-		if cursor:
-			params["cursor"] = cursor
-		body = self._get(params)
-		items, nxt = body.get("items"), body.get("next_cursor")
-		if not isinstance(items, list) or not (nxt is None or isinstance(nxt, str)):
-			raise UpstreamError("malformed")
-		people = [
-			Person(
-				reference=str(row["farmer_id"]),
-				phone=row.get("primary_phone") or None,
-				language=language_of(row.get("language_spoken")),
-			)
-			for row in items
-			if isinstance(row, dict) and row.get("farmer_id")
-		]
-		return Page(people, nxt or None)
+def _display_map(item: dict) -> dict[str, str | None]:
+	fields = item.get("display_fields") or []
+	if not isinstance(fields, list):
+		return {}
+	return {f["field_name"]: f.get("value") for f in fields if isinstance(f, dict) and f.get("field_name")}
 
 
-class StaffClient(_Client):
-	path = "/staff-by-area"
+class _RegisterSearchClient(_Client):
+	path = "/register-data/search_in_a_register"
+	register_id = ""
+	phone_field = ""
+	language_field = ""
+	reference_prefix = ""
+
+	def _filter_by(self, area_code: str, level: str) -> dict:
+		raise NotImplementedError
 
 	def page(self, area_code: str, cursor: str | None, page_size: int, level: str = "Woreda") -> Page:
 		page = int(cursor or 1)
-		body = self._get(
-			{"level": (level or "Woreda").lower(), "code": area_code, "page": page, "page_size": page_size}
+		body = self._post(
+			{"register_id": self.register_id},
+			{
+				"current_page": page,
+				"page_size": page_size,
+				"search_text": "",
+				"sort_by": "",
+				"filter_by": json.dumps(self._filter_by(area_code, level)),
+			},
 		)
-		items, nxt = body.get("items"), body.get("next_page")
-		if not isinstance(items, list) or not (nxt is None or isinstance(nxt, int)):
+		header = body.get("response_header")
+		if not isinstance(header, dict) or header.get("response_status") != "SUCCESS":
 			raise UpstreamError("malformed")
-		people = [
-			Person(
-				# One person may hold records in several registers: the register keeps them apart.
-				reference=f"{row.get('register') or 'DA'}:{row['ref']}",
-				phone=row.get("mobile") or None,
-				language=language_of(row.get("preferred_language")),
+		resp_body = body.get("response_body")
+		if not isinstance(resp_body, dict):
+			raise UpstreamError("malformed")
+		items = resp_body.get("response_payload")
+		if items is None:
+			items = []
+		if not isinstance(items, list):
+			raise UpstreamError("malformed")
+		pagination = resp_body.get("pagination_response") or {}
+		try:
+			total_pages = int(pagination.get("number_of_pages") or 0)
+		except (TypeError, ValueError):
+			raise UpstreamError("malformed") from None
+		people = []
+		for row in items:
+			if not isinstance(row, dict):
+				continue
+			ref = row.get("functional_record_id") or row.get("internal_record_id")
+			if not ref:
+				continue
+			display = _display_map(row)
+			people.append(
+				Person(
+					reference=f"{self.reference_prefix}{ref}",
+					phone=display.get(self.phone_field) or None,
+					language=language_of(display.get(self.language_field)),
+				)
 			)
-			for row in items
-			if isinstance(row, dict) and row.get("ref")
-		]
-		return Page(people, str(nxt) if nxt else None)
+		next_cursor = str(page + 1) if page < total_pages else None
+		return Page(people, next_cursor)
+
+
+class BeneficiaryClient(_RegisterSearchClient):
+	register_id = "a1a4d25a-1cd4-4356-abac-985a0b3c6bcd"
+	phone_field = "primary_phone_number"
+	language_field = "language_spoken"
+	code_format: str | None = None
+
+	def _filter_by(self, area_code: str, level: str) -> dict:
+		lvl = (level or "Woreda").lower()
+		area_name = frappe.db.get_value("OAN Area", area_code, "area_name") or area_code
+		return {f"{lvl}_name": {"eq": area_name}, "record_status": {"eq": "ACTIVE"}}
+
+
+class StaffClient(_RegisterSearchClient):
+	register_id = "6f1c2d8e-4a7b-4c3e-9d2f-8b5a1e7c3f90"
+	phone_field = "mobile_number"
+	language_field = "preferred_language"
+	reference_prefix = "DA:"
+
+	def _filter_by(self, area_code: str, level: str) -> dict:
+		lvl = (level or "Woreda").lower()
+		return {f"{lvl}_code": {"eq": area_code}, "record_status": {"eq": "ACTIVE"}}
 
 
 def people_client(audience: str):

@@ -14,8 +14,8 @@ global:
 campaignsSettings:
   # Fill in: the beneficiary API (farmers), the DA backend's DA Services prefix (staff R6),
   # Master Data, Bot Services, the service-account client id and the public bot link.
-  beneficiary_base_url: "https://beneficiary.{{ .Values.global.baseDomain }}"
-  da_base_url: "https://da.{{ .Values.global.baseDomain }}/api/v1/da-services"
+  beneficiary_base_url: "https://staff-farmer.{{ .Values.global.baseDomain }}"
+  da_base_url: "https://staff-da-registry.{{ .Values.global.baseDomain }}"
   master_data_url: "https://master-data.{{ .Values.global.baseDomain }}"
   bot_services_url: "https://bot-services.{{ .Values.global.baseDomain }}"
   keycloak_client_id: oan-campaigns
