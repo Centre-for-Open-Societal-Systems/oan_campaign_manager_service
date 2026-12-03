@@ -88,6 +88,41 @@ def sync_iam_services() -> None:
 	frappe.logger("oan_campaigns").info(f"{IAM_SERVICE_DOCTYPE}: {len(entries)} row(s) written")
 
 
+def ensure_default_audiences() -> None:
+	"""Create default Campaign Audience rows for Farmers and Staff if missing."""
+	if not frappe.db.exists("DocType", "Campaign Audience"):
+		return
+	settings = frappe.get_single(SETTINGS)
+	defaults = (
+		{
+			"audience_name": "Farmers",
+			"enabled": 1,
+			"base_url": (settings.get("beneficiary_base_url") or "").strip(),
+			"register_id": "a1a4d25a-1cd4-4356-abac-985a0b3c6bcd",
+			"area_filter_by": "area_name",
+			"phone_field": "primary_phone_number",
+			"language_field": "language_spoken",
+			"reference_prefix": "",
+		},
+		{
+			"audience_name": "Staff",
+			"enabled": 1,
+			"base_url": (settings.get("da_base_url") or "").strip(),
+			"register_id": "6f1c2d8e-4a7b-4c3e-9d2f-8b5a1e7c3f90",
+			"area_filter_by": "area_code",
+			"phone_field": "mobile_number",
+			"language_field": "preferred_language",
+			"reference_prefix": "DA:",
+		},
+	)
+	for row in defaults:
+		name = row["audience_name"]
+		if not frappe.db.exists("Campaign Audience", name):
+			frappe.get_doc({"doctype": "Campaign Audience", **row}).insert(ignore_permissions=True)
+		elif row["base_url"] and not frappe.db.get_value("Campaign Audience", name, "base_url"):
+			frappe.db.set_value("Campaign Audience", name, "base_url", row["base_url"])
+
+
 def sync() -> None:
 	sync_iam_services()
 	values = campaign_values()
@@ -96,6 +131,8 @@ def sync() -> None:
 		doc.update(values)
 		doc.save(ignore_permissions=True)
 		frappe.logger("oan_campaigns").info(f"{SETTINGS}: {', '.join(sorted(values))} written")
+
+	ensure_default_audiences()
 
 	from oan_messaging_service.site_settings import sync_settings
 

@@ -684,6 +684,37 @@ class TestClients(unittest.TestCase):
 		with self.assertRaises(UpstreamError):
 			clients.people_client("Participants")
 
+	def test_people_client_reads_campaign_audience_table(self):
+		settings = frappe.get_single(clients.SETTINGS)
+		settings.update(
+			{
+				"keycloak_token_url": TOKEN_URL,
+				"keycloak_client_id": "oan-campaigns",
+				"keycloak_client_secret": SECRET,
+			}
+		)
+		settings.save(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Campaign Audience",
+				"audience_name": "Participants",
+				"enabled": 1,
+				"base_url": "https://participants.example.invalid",
+				"register_id": "11111111-2222-3333-4444-555555555555",
+				"area_filter_by": "area_code",
+				"phone_field": "phone",
+				"language_field": "lang",
+				"reference_prefix": "P:",
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.clear_cache, doctype=clients.SETTINGS)
+		self.addCleanup(frappe.db.rollback)
+		client = clients.people_client("Participants")
+		self.assertIsInstance(client, clients.RegisterClient)
+		self.assertEqual(client.base_url, "https://participants.example.invalid")
+		self.assertEqual(client.register_id, "11111111-2222-3333-4444-555555555555")
+		self.assertEqual(client.reference_prefix, "P:")
+
 	def test_upstream_errors(self):
 		client = clients.StaffClient("https://staff-da-registry.example.invalid", self.tokens, 5)
 		for response, code in (

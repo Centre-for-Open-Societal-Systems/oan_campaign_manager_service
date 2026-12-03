@@ -188,12 +188,17 @@ def _display_map(item: dict) -> dict[str, str | None]:
 class _RegisterSearchClient(_Client):
 	path = "/register-data/search_in_a_register"
 	register_id = ""
-	phone_field = ""
-	language_field = ""
+	area_filter_by = "area_code"
+	phone_field = "primary_phone_number"
+	language_field = "language_spoken"
 	reference_prefix = ""
 
 	def _filter_by(self, area_code: str, level: str) -> dict:
-		raise NotImplementedError
+		lvl = (level or "Woreda").lower()
+		if self.area_filter_by == "area_name":
+			value = frappe.db.get_value("OAN Area", area_code, "area_name") or area_code
+			return {f"{lvl}_name": {"eq": value}, "record_status": {"eq": "ACTIVE"}}
+		return {f"{lvl}_code": {"eq": area_code}, "record_status": {"eq": "ACTIVE"}}
 
 	def page(self, area_code: str, cursor: str | None, page_size: int, level: str = "Woreda") -> Page:
 		page = int(cursor or 1)
@@ -242,47 +247,80 @@ class _RegisterSearchClient(_Client):
 		return Page(people, next_cursor)
 
 
+class RegisterClient(_RegisterSearchClient):
+	"""Configurable OpenG2P register search client driven by a ``Campaign Audience`` row."""
+
+	def __init__(
+		self,
+		base_url: str,
+		tokens: TokenSource,
+		timeout: float,
+		*,
+		register_id: str,
+		area_filter_by: str = "area_code",
+		phone_field: str = "primary_phone_number",
+		language_field: str = "language_spoken",
+		reference_prefix: str = "",
+	):
+		super().__init__(base_url, tokens, timeout)
+		self.register_id = register_id
+		self.area_filter_by = area_filter_by
+		self.phone_field = phone_field
+		self.language_field = language_field
+		self.reference_prefix = reference_prefix
+
+
 class BeneficiaryClient(_RegisterSearchClient):
 	register_id = "a1a4d25a-1cd4-4356-abac-985a0b3c6bcd"
+	area_filter_by = "area_name"
 	phone_field = "primary_phone_number"
 	language_field = "language_spoken"
 	code_format: str | None = None
 
-	def _filter_by(self, area_code: str, level: str) -> dict:
-		lvl = (level or "Woreda").lower()
-		area_name = frappe.db.get_value("OAN Area", area_code, "area_name") or area_code
-		return {f"{lvl}_name": {"eq": area_name}, "record_status": {"eq": "ACTIVE"}}
-
 
 class StaffClient(_RegisterSearchClient):
 	register_id = "6f1c2d8e-4a7b-4c3e-9d2f-8b5a1e7c3f90"
+	area_filter_by = "area_code"
 	phone_field = "mobile_number"
 	language_field = "preferred_language"
 	reference_prefix = "DA:"
 
-	def _filter_by(self, area_code: str, level: str) -> dict:
-		lvl = (level or "Woreda").lower()
-		return {f"{lvl}_code": {"eq": area_code}, "record_status": {"eq": "ACTIVE"}}
-
 
 def people_client(audience: str):
-	"""The client for a campaign's audience, from OAN Campaigns Settings."""
+	"""The client for a campaign's audience, from ``Campaign Audience`` (with Settings fallback)."""
 	settings = frappe.get_cached_doc(SETTINGS)
 	timeout = float(settings.http_timeout_seconds or 20)
-	if audience not in ("Farmers", "Staff"):
-		# Participants come from the Participant Registry once its lookup is built.
-		raise UpstreamError("no_source_for_audience")
 	tokens = TokenSource(
 		settings.keycloak_token_url,
 		settings.keycloak_client_id,
 		settings.get_password("keycloak_client_secret", raise_exception=False),
 		timeout,
 	)
+	if frappe.db.exists("Campaign Audience", audience):
+		cfg = frappe.get_cached_doc("Campaign Audience", audience)
+		if not cfg.enabled or not (cfg.register_id or "").strip():
+			raise UpstreamError("no_source_for_audience")
+		base_url = (cfg.base_url or "").strip()
+		if not base_url:
+			if audience == "Farmers":
+				base_url = (settings.beneficiary_base_url or "").strip()
+			elif audience == "Staff":
+				base_url = (settings.da_base_url or "").strip()
+		return RegisterClient(
+			base_url,
+			tokens,
+			timeout,
+			register_id=cfg.register_id.strip(),
+			area_filter_by=cfg.area_filter_by or "area_code",
+			phone_field=(cfg.phone_field or "primary_phone_number").strip(),
+			language_field=(cfg.language_field or "language_spoken").strip(),
+			reference_prefix=(cfg.reference_prefix or "").strip(),
+		)
 	if audience == "Farmers":
-		client = BeneficiaryClient(settings.beneficiary_base_url, tokens, timeout)
-		client.code_format = settings.area_code_format
-		return client
-	return StaffClient(settings.da_base_url, tokens, timeout)
+		return BeneficiaryClient(settings.beneficiary_base_url, tokens, timeout)
+	if audience == "Staff":
+		return StaffClient(settings.da_base_url, tokens, timeout)
+	raise UpstreamError("no_source_for_audience")
 
 
 class BotServicesClient(_Client):
