@@ -119,8 +119,10 @@ def ensure_default_audiences() -> None:
 		name = row["audience_name"]
 		if not frappe.db.exists("Campaign Audience", name):
 			frappe.get_doc({"doctype": "Campaign Audience", **row}).insert(ignore_permissions=True)
-		elif row["base_url"] and not frappe.db.get_value("Campaign Audience", name, "base_url"):
-			frappe.db.set_value("Campaign Audience", name, "base_url", row["base_url"])
+		elif row["base_url"]:
+			current = (frappe.db.get_value("Campaign Audience", name, "base_url") or "").strip()
+			if not current or current.startswith(("https://beneficiary.", "https://da.")):
+				frappe.db.set_value("Campaign Audience", name, "base_url", row["base_url"])
 
 
 def sync() -> None:

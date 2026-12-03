@@ -503,6 +503,16 @@ class TestClients(unittest.TestCase):
 		patcher.start()
 		self.addCleanup(patcher.stop)
 
+	def _mock_post(self, responses):
+		it = iter(responses) if isinstance(responses, list) else None
+
+		def dispatch(url, *args, **kwargs):
+			if url == TOKEN_URL:
+				return self.endpoint(url, *args, **kwargs)
+			return next(it) if it is not None else responses
+
+		return mock.patch.object(clients.requests, "post", side_effect=dispatch)
+
 	def test_beneficiary_api_register_search(self):
 		client = clients.BeneficiaryClient("https://staff-farmer-registry.example.invalid", self.tokens, 5)
 		body = {
@@ -528,16 +538,17 @@ class TestClients(unittest.TestCase):
 		}
 		with (
 			mock.patch.object(clients.frappe.db, "get_value", return_value="Test Woreda"),
-			mock.patch.object(clients.requests, "post", return_value=_Response(body)) as post,
+			self._mock_post(_Response(body)) as post,
 		):
 			page = client.page(W1, None, 500)
 			client.page(W1, "2", 500)
+		api_calls = [c for c in post.call_args_list if c.args[0] != TOKEN_URL]
 		self.assertEqual(
-			post.call_args_list[0].args[0],
+			api_calls[0].args[0],
 			"https://staff-farmer-registry.example.invalid/register-data/search_in_a_register",
 		)
-		first = post.call_args_list[0].kwargs["json"]["request_body"]
-		second = post.call_args_list[1].kwargs["json"]["request_body"]
+		first = api_calls[0].kwargs["json"]["request_body"]
+		second = api_calls[1].kwargs["json"]["request_body"]
 		self.assertEqual(first["request_payload"], {"register_id": client.register_id})
 		self.assertEqual(first["pagination_request"]["current_page"], 1)
 		self.assertEqual(
@@ -545,10 +556,10 @@ class TestClients(unittest.TestCase):
 			{"woreda_name": {"eq": "Test Woreda"}, "record_status": {"eq": "ACTIVE"}},
 		)
 		self.assertEqual(second["pagination_request"]["current_page"], 2)
-		self.assertEqual(post.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer tok-1")
+		self.assertEqual(api_calls[0].kwargs["headers"]["Authorization"], "Bearer tok-1")
 		self.assertEqual(
-			post.call_args_list[0].kwargs["headers"]["X-CSRF-Token"],
-			post.call_args_list[0].kwargs["cookies"]["X-CSRF-Token"],
+			api_calls[0].kwargs["headers"]["X-CSRF-Token"],
+			api_calls[0].kwargs["cookies"]["X-CSRF-Token"],
 		)
 		self.assertEqual(page.next_cursor, "2")
 		self.assertEqual(
@@ -581,26 +592,20 @@ class TestClients(unittest.TestCase):
 				"response_payload": [],
 			},
 		}
-		with mock.patch.object(
-			clients.requests, "post", side_effect=[_Response(body), _Response(last)]
-		) as post:
+		with self._mock_post([_Response(body), _Response(last)]) as post:
 			page = client.page(W1, None, 2)
 			end = client.page(W1, page.next_cursor, 2)
+		api_calls = [c for c in post.call_args_list if c.args[0] != TOKEN_URL]
 		self.assertEqual(
-			post.call_args_list[0].args[0],
+			api_calls[0].args[0],
 			"https://staff-da-registry.example.invalid/register-data/search_in_a_register",
 		)
 		self.assertEqual(
-			[
-				c.kwargs["json"]["request_body"]["pagination_request"]["current_page"]
-				for c in post.call_args_list
-			],
+			[c.kwargs["json"]["request_body"]["pagination_request"]["current_page"] for c in api_calls],
 			[1, 2],
 		)
 		self.assertEqual(
-			json.loads(
-				post.call_args_list[0].kwargs["json"]["request_body"]["pagination_request"]["filter_by"]
-			),
+			json.loads(api_calls[0].kwargs["json"]["request_body"]["pagination_request"]["filter_by"]),
 			{"woreda_code": {"eq": W1}, "record_status": {"eq": "ACTIVE"}},
 		)
 		self.assertEqual((page.next_cursor, end.next_cursor), ("2", None))
@@ -634,13 +639,14 @@ class TestClients(unittest.TestCase):
 				"response_body": {"pagination_response": {"number_of_pages": 0}, "response_payload": []},
 			}
 		)
-		with mock.patch.object(clients.requests, "post", side_effect=[_Response({}, 401), ok]) as post:
+		with self._mock_post([_Response({}, 401), ok]) as post:
 			client.page(W1, None, 2)
+		api_calls = [c for c in post.call_args_list if c.args[0] != TOKEN_URL]
 		self.assertEqual(
-			[c.kwargs["headers"]["Authorization"] for c in post.call_args_list],
+			[c.kwargs["headers"]["Authorization"] for c in api_calls],
 			["Bearer tok-1", "Bearer tok-2"],
 		)
-		with mock.patch.object(clients.requests, "post", return_value=_Response({}, 401)):
+		with self._mock_post(_Response({}, 401)):
 			with self.assertRaises(UpstreamError) as caught:
 				client.page(W1, None, 2)
 		self.assertEqual(caught.exception.code, "http_401")  # a second 401 is not retried again
@@ -721,7 +727,7 @@ class TestClients(unittest.TestCase):
 			(_Response({}, 503), "http_503"),
 			(_Response({"response_header": {"response_status": "ERROR"}}), "malformed"),
 		):
-			with mock.patch.object(clients.requests, "post", return_value=response):
+			with self._mock_post(response):
 				with self.assertRaises(UpstreamError) as caught:
 					client.page(W1, None, 2)
 			self.assertEqual(caught.exception.code, code)
