@@ -1,0 +1,241 @@
+{
+ "actions": [],
+ "creation": "2026-11-26 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "campaign",
+  "area_code",
+  "zone",
+  "region",
+  "estimated_people",
+  "added_by_sync",
+  "wave_order",
+  "state",
+  "counts_section",
+  "targeted",
+  "no_phone",
+  "skipped",
+  "queued",
+  "sent",
+  "delivered",
+  "failed",
+  "expired",
+  "linked",
+  "retried_messages",
+  "retry_attempts",
+  "rolled_up_on",
+  "failures",
+  "events_only",
+  "cursor"
+ ],
+ "fields": [
+  {
+   "fieldname": "campaign",
+   "fieldtype": "Link",
+   "label": "Campaign",
+   "options": "OAN Campaign",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "area_code",
+   "fieldtype": "Data",
+   "label": "Area Code",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "label": "Zone",
+   "options": "OAN Area",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "region",
+   "fieldtype": "Link",
+   "label": "Region",
+   "options": "OAN Area",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "estimated_people",
+   "fieldtype": "Int",
+   "label": "Estimated People",
+   "read_only": 1,
+   "description": "Counted from the people source after the plan changes; empty until then"
+  },
+  {
+   "fieldname": "added_by_sync",
+   "fieldtype": "Check",
+   "label": "Added by Sync",
+   "read_only": 1
+  },
+  {
+   "fieldname": "wave_order",
+   "fieldtype": "Int",
+   "label": "Wave Order",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "Waiting\nSending\nDone",
+   "default": "Waiting",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "counts_section",
+   "fieldtype": "Section Break",
+   "label": "Counts"
+  },
+  {
+   "fieldname": "targeted",
+   "fieldtype": "Int",
+   "label": "Targeted",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "no_phone",
+   "fieldtype": "Int",
+   "label": "No Phone",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "skipped",
+   "fieldtype": "Int",
+   "label": "Skipped",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "queued",
+   "fieldtype": "Int",
+   "label": "Queued",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent",
+   "fieldtype": "Int",
+   "label": "Sent",
+   "default": "0",
+   "read_only": 1,
+   "description": "Sent by the gateway (OAN status sent or delivered)"
+  },
+  {
+   "fieldname": "delivered",
+   "fieldtype": "Int",
+   "label": "Delivered",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failed",
+   "fieldtype": "Int",
+   "label": "Failed",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "expired",
+   "fieldtype": "Int",
+   "label": "Expired",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "linked",
+   "fieldtype": "Int",
+   "label": "Linked",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retried_messages",
+   "fieldtype": "Int",
+   "label": "Messages Retried",
+   "default": "0",
+   "read_only": 1,
+   "description": "SMS that needed more than one attempt"
+  },
+  {
+   "fieldname": "retry_attempts",
+   "fieldtype": "Int",
+   "label": "Retry Attempts",
+   "default": "0",
+   "read_only": 1,
+   "description": "Attempts after the first, all SMS together"
+  },
+  {
+   "fieldname": "rolled_up_on",
+   "fieldtype": "Datetime",
+   "label": "Counted On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failures",
+   "fieldtype": "Table",
+   "label": "Failures by Gateway Code",
+   "options": "Campaign Area Failure",
+   "read_only": 1
+  },
+  {
+   "fieldname": "events_only",
+   "fieldtype": "Check",
+   "label": "Registration Events Only",
+   "read_only": 1,
+   "hidden": 1,
+   "description": "A statistics row for invitations from registration events outside the plan; the waves never read it"
+  },
+  {
+   "fieldname": "cursor",
+   "fieldtype": "Data",
+   "label": "Next Page",
+   "read_only": 1,
+   "description": "Where the next scheduler run reads this woreda's people from; empty before the first page"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-27 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "Campaign Target Area",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Campaign Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Campaign Approver",
+   "read": 1
+  },
+  {
+   "role": "Campaign Viewer",
+   "read": 1,
+   "export": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash"
+}
