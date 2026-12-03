@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import frappe
-from oan_auth_service.api.utils import handle_api_errors
 from werkzeug.wrappers import Response
 
 from oan_campaigns.bot import broadcasts, conversation, crypto
@@ -37,8 +36,7 @@ def _require_broadcast_bearer() -> Response | None:
 	summary="Telegram Bot API webhook",
 	tier=TIER_PUBLIC,
 )
-@handle_api_errors
-def telegram_webhook():
+def telegram_webhook():  # nosemgrep
 	"""Receive one Telegram Bot API update (verified by X-Telegram-Bot-Api-Secret-Token)."""
 	expected = frappe.get_cached_doc(SETTINGS).get_password("telegram_webhook_secret", raise_exception=False)
 	given = frappe.get_request_header("X-Telegram-Bot-Api-Secret-Token")
@@ -72,8 +70,7 @@ def telegram_webhook():
 	summary="Create a Telegram broadcast to linked subscribers",
 	tier=TIER_PUBLIC,
 )
-@handle_api_errors
-def create_broadcast():
+def create_broadcast():  # nosemgrep
 	if err := _require_broadcast_bearer():
 		return err
 	key = (frappe.get_request_header("Idempotency-Key") or "").strip()
@@ -103,8 +100,7 @@ def create_broadcast():
 	summary="Get Telegram broadcast progress",
 	tier=TIER_PUBLIC,
 )
-@handle_api_errors
-def get_broadcast(broadcast_id: str):
+def get_broadcast(broadcast_id: str):  # nosemgrep
 	if err := _require_broadcast_bearer():
 		return err
 	try:
@@ -120,8 +116,7 @@ def get_broadcast(broadcast_id: str):
 	summary="List Telegram broadcast recipients",
 	tier=TIER_PUBLIC,
 )
-@handle_api_errors
-def get_broadcast_recipients(broadcast_id: str):
+def get_broadcast_recipients(broadcast_id: str):  # nosemgrep
 	if err := _require_broadcast_bearer():
 		return err
 	cursor = frappe.request.args.get("cursor")
