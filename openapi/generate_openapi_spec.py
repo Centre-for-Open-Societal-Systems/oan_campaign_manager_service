@@ -14,12 +14,17 @@ Run from the bench root, in a bench that has oan_auth_service and this app:
 CI runs it and fails when the committed files differ from what the code declares.
 """
 
+import os
 from pathlib import Path
 
 from oan_auth_service.gateway_apisix import cli
 from oan_auth_service.openapi_generator import generate_spec_and_gateway
 
 HERE = Path(__file__).resolve().parent
+
+# oan_auth_service's admin routes are rate limited through Redis; deployments override these.
+os.environ.setdefault("APISIX_REDIS_HOST", "redis")
+os.environ.setdefault("APISIX_REDIS_PORT", "6379")
 
 # Gateway throttling tiers, per route (`tier=` on `@rest`). Requests per minute and hour.
 # Counted on each gateway node (`local`); switch to `redis` with APISIX_REDIS_HOST/PORT set when
@@ -62,9 +67,7 @@ def main() -> None:
 		public_servers=[{"url": "https://gateway.example.invalid", "description": "The OAN API gateway"}],
 		# apisix/adc.yaml (adc sync) and apisix/k8s/templates (APISIX Ingress Controller chart).
 		gateway=True,
-		# The portal reaches the backend inside the cluster and signs in through IAM, so the
-		# public gateway carries only this app's routes, not oan_auth_service's login routes.
-		gateway_options={"with_auth_routes": False},
+		gateway_options={"with_auth_routes": True},
 		tags=[
 			{"name": "Campaigns", "description": "Home, editor, approval, life cycle, statistics, QR"},
 			{"name": "Templates", "description": "Saved texts and their approval"},

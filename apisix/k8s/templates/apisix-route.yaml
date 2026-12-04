@@ -11,6 +11,689 @@ metadata:
 spec:
   ingressClassName: {{ .Values.ingressClassName | quote }}
   http:
+  - name: auth-admin-bearer-delete
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/admin/permissions
+      - /v1/admin/roles/:role
+      - /v1/admin/users/:user_id
+      - /v1/admin/users/:user_id/roles/:role
+      - /v1/admin/users/:user_id/sessions
+      - /v1/admin/users/:user_id/user-permissions/:name
+      methods:
+      - DELETE
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-admin-bearer-get
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/admin/permissions
+      - /v1/admin/permissions/catalogue
+      - /v1/admin/roles
+      - /v1/admin/roles/:role
+      - /v1/admin/users
+      - /v1/admin/users/:user_id
+      - /v1/admin/users/:user_id/roles
+      - /v1/admin/users/:user_id/user-permissions
+      methods:
+      - GET
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-admin-bearer-patch
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/admin/roles/:role
+      - /v1/admin/users/:user_id
+      methods:
+      - PATCH
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-admin-bearer-post
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/admin/permissions/reset
+      - /v1/admin/roles
+      - /v1/admin/users
+      - /v1/admin/users/:user_id/roles
+      - /v1/admin/users/:user_id/temporary-password
+      - /v1/admin/users/:user_id/user-permissions
+      methods:
+      - POST
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-admin-bearer-put
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/admin/credentials
+      - /v1/admin/permissions
+      methods:
+      - PUT
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-credentials-public-post
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/auth/forgot-password
+      - /v1/auth/iam/login
+      - /v1/auth/login
+      - /v1/auth/password/forgot
+      - /v1/auth/password/initial
+      - /v1/auth/password/reset
+      - /v1/auth/register
+      - /v1/auth/reset-password
+      methods:
+      - POST
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 30
+          time_window: 60
+          key: $remote_addr:min
+        - count: 300
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: false
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-public-read-public-get
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/auth/health
+      - /v1/auth/iam/providers
+      - /v1/auth/keys
+      - /v1/auth/metadata
+      methods:
+      - GET
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 2000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-session-bearer-delete
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/notifications
+      - /v1/notifications/:notification_id
+      methods:
+      - DELETE
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-session-bearer-get
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/auth/me
+      - /v1/notifications
+      - /v1/notifications/:notification_id
+      methods:
+      - GET
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-session-bearer-patch
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/notifications
+      - /v1/notifications/:notification_id
+      methods:
+      - PATCH
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
+  - name: auth-session-public-post
+    match:
+{{- if .Values.hosts }}
+      hosts:
+{{- range .Values.hosts }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+      paths:
+      - /v1/auth/logout
+      - /v1/auth/refresh
+      methods:
+      - POST
+    plugins:
+    - name: cors
+      enable: true
+      config:
+        allow_origins: https://cors-by-regex-only.invalid
+        allow_origins_by_regex:
+{{- range .Values.corsOriginRegexes }}
+        - {{ printf "^(?:%s)$" . | quote }}
+{{- end }}
+        allow_methods: GET,POST,PATCH,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Request-Id,X-CSRF-Token
+        allow_credential: false
+        max_age: 3600
+    - name: client-control
+      enable: true
+      config:
+        max_body_size: 15728640
+    - name: proxy-rewrite
+      enable: true
+      config:
+        regex_uri:
+        - ^/(v[0-9]+)/(.*)
+        - /api/$1/$2
+    - name: limit-count
+      enable: true
+      config:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: {{ .Values.redis.host | quote }}
+        redis_port: 6379
+        allow_degradation: true
+{{- if .Values.web.externalHosts }}
+    upstreams:
+    - name: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+{{- else }}
+    backends:
+    - serviceName: {{ required "web.serviceName is required" .Values.web.serviceName | quote }}
+      servicePort: {{ .Values.web.port }}
+{{- end }}
   - name: campaigns-read-bearer-get
     match:
 {{- if .Values.hosts }}
@@ -507,6 +1190,10 @@ spec:
 {{- end }}
 {{- end }}
       paths:
+      - /v1/admin
+      - /v1/admin/*
+      - /v1/auth
+      - /v1/auth/*
       - /v1/bot
       - /v1/bot/*
       - /v1/campaign-areas
@@ -525,6 +1212,8 @@ spec:
       - /v1/campaign-usage/*
       - /v1/campaigns
       - /v1/campaigns/*
+      - /v1/notifications
+      - /v1/notifications/*
       - /v1/telegram
       - /v1/telegram/*
       methods:
