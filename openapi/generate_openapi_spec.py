@@ -14,12 +14,17 @@ Run from the bench root, in a bench that has oan_auth_service and this app:
 CI runs it and fails when the committed files differ from what the code declares.
 """
 
+import os
 from pathlib import Path
 
 from oan_auth_service.gateway_apisix import cli
 from oan_auth_service.openapi_generator import generate_spec_and_gateway
 
 HERE = Path(__file__).resolve().parent
+
+# oan_auth_service's admin routes are rate limited through Redis; deployments override these.
+os.environ.setdefault("APISIX_REDIS_HOST", "redis")
+os.environ.setdefault("APISIX_REDIS_PORT", "6379")
 
 # Gateway throttling tiers, per route (`tier=` on `@rest`). Requests per minute and hour.
 # Counted on each gateway node (`local`); switch to `redis` with APISIX_REDIS_HOST/PORT set when
