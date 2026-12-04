@@ -62,9 +62,7 @@ def main() -> None:
 		public_servers=[{"url": "https://gateway.example.invalid", "description": "The OAN API gateway"}],
 		# apisix/adc.yaml (adc sync) and apisix/k8s/templates (APISIX Ingress Controller chart).
 		gateway=True,
-		# The portal reaches the backend inside the cluster and signs in through IAM, so the
-		# public gateway carries only this app's routes, not oan_auth_service's login routes.
-		gateway_options={"with_auth_routes": False},
+		gateway_options={"with_auth_routes": True},
 		tags=[
 			{"name": "Campaigns", "description": "Home, editor, approval, life cycle, statistics, QR"},
 			{"name": "Templates", "description": "Saved texts and their approval"},

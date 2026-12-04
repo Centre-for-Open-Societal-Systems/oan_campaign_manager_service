@@ -35,6 +35,326 @@ services:
       - ^/(v[0-9]+)/(.*)
       - /api/$1/$2
   routes:
+  - name: oan-campaigns-auth-admin-bearer-delete
+    description: Admin user and role management. Low volume. Keyed per IP while GATEWAY_JWT is off; per
+      token once the gateway verifies tokens.
+    labels:
+      app: oan-campaigns
+      tier: auth-admin
+      auth: bearer
+    uris:
+    - /v1/admin/permissions
+    - /v1/admin/roles/:role
+    - /v1/admin/users/:user_id
+    - /v1/admin/users/:user_id/roles/:role
+    - /v1/admin/users/:user_id/sessions
+    - /v1/admin/users/:user_id/user-permissions/:name
+    methods:
+    - DELETE
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-admin-bearer-get
+    description: Admin user and role management. Low volume. Keyed per IP while GATEWAY_JWT is off; per
+      token once the gateway verifies tokens.
+    labels:
+      app: oan-campaigns
+      tier: auth-admin
+      auth: bearer
+    uris:
+    - /v1/admin/permissions
+    - /v1/admin/permissions/catalogue
+    - /v1/admin/roles
+    - /v1/admin/roles/:role
+    - /v1/admin/users
+    - /v1/admin/users/:user_id
+    - /v1/admin/users/:user_id/roles
+    - /v1/admin/users/:user_id/user-permissions
+    methods:
+    - GET
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-admin-bearer-patch
+    description: Admin user and role management. Low volume. Keyed per IP while GATEWAY_JWT is off; per
+      token once the gateway verifies tokens.
+    labels:
+      app: oan-campaigns
+      tier: auth-admin
+      auth: bearer
+    uris:
+    - /v1/admin/roles/:role
+    - /v1/admin/users/:user_id
+    methods:
+    - PATCH
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-admin-bearer-post
+    description: Admin user and role management. Low volume. Keyed per IP while GATEWAY_JWT is off; per
+      token once the gateway verifies tokens.
+    labels:
+      app: oan-campaigns
+      tier: auth-admin
+      auth: bearer
+    uris:
+    - /v1/admin/permissions/reset
+    - /v1/admin/roles
+    - /v1/admin/users
+    - /v1/admin/users/:user_id/roles
+    - /v1/admin/users/:user_id/temporary-password
+    - /v1/admin/users/:user_id/user-permissions
+    methods:
+    - POST
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-admin-bearer-put
+    description: Admin user and role management. Low volume. Keyed per IP while GATEWAY_JWT is off; per
+      token once the gateway verifies tokens.
+    labels:
+      app: oan-campaigns
+      tier: auth-admin
+      auth: bearer
+    uris:
+    - /v1/admin/credentials
+    - /v1/admin/permissions
+    methods:
+    - PUT
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-credentials-public-post
+    description: Credential-sensitive endpoints (login, register, reset). Per-IP limit against stuffing,
+      loose enough for users sharing one address behind NAT; per-account limits are enforced by the app.
+      Rejects requests when the limiter store is down.
+    labels:
+      app: oan-campaigns
+      tier: auth-credentials
+      auth: public
+    uris:
+    - /v1/auth/forgot-password
+    - /v1/auth/iam/login
+    - /v1/auth/login
+    - /v1/auth/password/forgot
+    - /v1/auth/password/initial
+    - /v1/auth/password/reset
+    - /v1/auth/register
+    - /v1/auth/reset-password
+    methods:
+    - POST
+    plugins:
+      limit-count:
+        rules:
+        - count: 30
+          time_window: 60
+          key: $remote_addr:min
+        - count: 300
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: false
+  - name: oan-campaigns-auth-public-read-public-get
+    description: Public discovery and health check endpoints.
+    labels:
+      app: oan-campaigns
+      tier: auth-public-read
+      auth: public
+    uris:
+    - /v1/auth/health
+    - /v1/auth/iam/providers
+    - /v1/auth/keys
+    - /v1/auth/metadata
+    methods:
+    - GET
+    plugins:
+      limit-count:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 2000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-session-bearer-delete
+    description: Logged-in user calls (e.g. /me), token refresh and logout. Cheap and frequent; a throttled
+      logout would leave the refresh token alive.
+    labels:
+      app: oan-campaigns
+      tier: auth-session
+      auth: bearer
+    uris:
+    - /v1/notifications
+    - /v1/notifications/:notification_id
+    methods:
+    - DELETE
+    plugins:
+      limit-count:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-session-bearer-get
+    description: Logged-in user calls (e.g. /me), token refresh and logout. Cheap and frequent; a throttled
+      logout would leave the refresh token alive.
+    labels:
+      app: oan-campaigns
+      tier: auth-session
+      auth: bearer
+    uris:
+    - /v1/auth/me
+    - /v1/notifications
+    - /v1/notifications/:notification_id
+    methods:
+    - GET
+    plugins:
+      limit-count:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-session-bearer-patch
+    description: Logged-in user calls (e.g. /me), token refresh and logout. Cheap and frequent; a throttled
+      logout would leave the refresh token alive.
+    labels:
+      app: oan-campaigns
+      tier: auth-session
+      auth: bearer
+    uris:
+    - /v1/notifications
+    - /v1/notifications/:notification_id
+    methods:
+    - PATCH
+    plugins:
+      limit-count:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
+  - name: oan-campaigns-auth-session-public-post
+    description: Logged-in user calls (e.g. /me), token refresh and logout. Cheap and frequent; a throttled
+      logout would leave the refresh token alive.
+    labels:
+      app: oan-campaigns
+      tier: auth-session
+      auth: public
+    uris:
+    - /v1/auth/logout
+    - /v1/auth/refresh
+    methods:
+    - POST
+    plugins:
+      limit-count:
+        rules:
+        - count: 120
+          time_window: 60
+          key: $remote_addr:min
+        - count: 4000
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: redis
+        redis_host: redis
+        redis_port: 6379
+        allow_degradation: true
   - name: oan-campaigns-campaigns-read-bearer-get
     description: campaigns-read
     labels:
@@ -256,6 +576,10 @@ services:
       tier: preflight
       auth: public
     uris:
+    - /v1/admin
+    - /v1/admin/*
+    - /v1/auth
+    - /v1/auth/*
     - /v1/bot
     - /v1/bot/*
     - /v1/campaign-areas
@@ -274,6 +598,8 @@ services:
     - /v1/campaign-usage/*
     - /v1/campaigns
     - /v1/campaigns/*
+    - /v1/notifications
+    - /v1/notifications/*
     - /v1/telegram
     - /v1/telegram/*
     methods:
