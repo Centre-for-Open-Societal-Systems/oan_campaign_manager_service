@@ -59,7 +59,7 @@ once and keeps them.
 
 - **8028 SMS gateway**: configure `messagingSettings.enabled: 1`, `messagingSettings.base_url`, and the 8028 credentials in `oan-campaigns-messaging` (`oan_messaging_service` sends directly to 8028).
 - **Keycloak**: a confidential client with the client-credentials grant (the service account),
-  allowed to read the beneficiary API, the DA backend's staff-by-area route and Master Data.
+  allowed to read the Farmer and DA registry search, and Master Data.
 - **Bot Services**: the app reads `GET /links/counts` for the linked counts.
 
 ### 4. Jenkins

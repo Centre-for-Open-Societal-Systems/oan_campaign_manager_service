@@ -17,9 +17,8 @@ from oan_campaigns.clients import SETTINGS, UpstreamError
 
 MAX_TEXT = 4096
 MAX_ATTEMPTS = 5
-FARMER_ID_RE = re.compile(r"^[A-Za-z0-9-]{4,32}$")
+ID_RE = re.compile(r"^[A-Za-z0-9-]{4,32}$")
 OTP_CODE_RE = re.compile(r"^[0-9]{4,8}$")
-STAFF_CODE_RE = re.compile(r"^[A-Za-z0-9]{8}$")
 LINK_NS = uuid.UUID("6f1d8c3e-4b2a-4e0f-9c71-0a3b5d7e9f11")
 
 STEP_LANGUAGE = "language"
@@ -264,7 +263,7 @@ def handle_update(ref: str, update_id: int, msg: dict[str, Any], now: datetime |
 		t.reply(texts.LINK_ASK_FARMER_ID, markup=t.back())
 	elif text in texts.labels(texts.BTN_STAFF):
 		t.set_step(STEP_STAFF)
-		t.reply(texts.STAFF_ASK_CODE, markup=t.back())
+		t.reply(texts.STAFF_ASK_ID, markup=t.back())
 	elif text in texts.labels(texts.BTN_UPDATES_TOGGLE):
 		_toggle_updates(t)
 	elif step == STEP_LANGUAGE:
@@ -272,9 +271,9 @@ def handle_update(ref: str, update_id: int, msg: dict[str, Any], now: datetime |
 	elif step in (STEP_FARMER_ID, STEP_CONTACT, STEP_CODE):
 		raw_data = contact.get_password("step_data", raise_exception=False)
 		data = json.loads(raw_data) if raw_data else {}
-		_farmer_step(t, step, data, msg, text, update_id)
+		_link_step(t, step, data, msg, text, update_id)
 	elif step == STEP_STAFF:
-		_staff_step(t, text)
+		_staff_step(t, text, update_id)
 	elif expired:
 		t.reply(texts.COMMON_SESSION_EXPIRED, markup=t.main_menu())
 	else:
@@ -345,11 +344,11 @@ def _stop(t: _Turn) -> None:
 		t.reply(texts.STOP_STAFF, markup=t.main_menu())
 
 
-def _farmer_step(
+def _link_step(
 	t: _Turn, step: str, data: dict[str, Any], msg: dict[str, Any], text: str, update_id: int
 ) -> None:
 	if step == STEP_FARMER_ID:
-		if not FARMER_ID_RE.match(text):
+		if not ID_RE.match(text):
 			t.clear_step()
 			t.reply(texts.LINK_NOT_FOUND, markup=t.main_menu())
 			return
@@ -371,6 +370,7 @@ def _farmer_step(
 				shared_user_id=int(shared["user_id"]) if shared.get("user_id") is not None else -1,
 				shared_phone=str(shared.get("phone_number") or ""),
 				link_request_id=str(uuid.uuid5(LINK_NS, f"{t.ref}:{update_id}")),
+				language=t.language,
 			)
 		except UpstreamError:
 			t.reply(texts.COMMON_UNAVAILABLE, markup=t.share_contact())
@@ -389,7 +389,7 @@ def _farmer_step(
 		t.reply(texts.LINK_CODE_INVALID, markup=t.back())
 		return
 	try:
-		out = linking.farmer_verify(
+		out = linking.verify_link(
 			t.ref,
 			t.now,
 			chat_id=t.chat_id,
@@ -407,20 +407,29 @@ def _farmer_step(
 	if out["result"] == "linked" and t.contact.stopped_at:
 		t.contact.stopped_at = None
 		t.contact.save(ignore_permissions=True)
-	t.reply(out["text_key"], markup=t.main_menu())
+	t.reply(out["text_key"], out.get("params"), markup=t.main_menu())
 
 
-def _staff_step(t: _Turn, text: str) -> None:
-	if not STAFF_CODE_RE.match(text):
-		t.reply(texts.STAFF_CODE_INVALID, markup=t.back())
+def _staff_step(t: _Turn, text: str, update_id: int) -> None:
+	if not ID_RE.match(text):
+		t.clear_step()
+		t.reply(texts.STAFF_NOT_FOUND, markup=t.main_menu())
 		return
 	try:
-		out = linking.staff_link(t.ref, t.now, code=text, chat_id=t.chat_id)
+		out = linking.start_link(
+			"staff",
+			t.ref,
+			t.now,
+			subject_id=text,
+			link_request_id=str(uuid.uuid5(LINK_NS, f"{t.ref}:{update_id}")),
+			language=t.language,
+		)
 	except UpstreamError:
 		t.reply(texts.COMMON_UNAVAILABLE, markup=t.back())
 		return
-	if out["result"] in ("invalid", "expired"):
-		t.reply(out["text_key"], markup=t.back())
+	if out["result"] == "code_sent":
+		t.set_step(STEP_CODE, {"link_request_id": out["link_request_id"]})
+		t.reply(out["text_key"], out["params"], markup=t.back())
 		return
 	t.clear_step()
-	t.reply(out["text_key"], out.get("params"), markup=t.main_menu())
+	t.reply(out["text_key"], markup=t.main_menu())

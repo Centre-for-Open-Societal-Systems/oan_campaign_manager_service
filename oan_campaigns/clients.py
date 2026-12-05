@@ -185,6 +185,39 @@ def _display_map(item: dict) -> dict[str, str | None]:
 	return {f["field_name"]: f.get("value") for f in fields if isinstance(f, dict) and f.get("field_name")}
 
 
+AREA_CODES = ("region_code", "zone_code", "woreda_code", "kebele_code")
+
+
+def _search_items(body: dict) -> tuple[list, int]:
+	"""The rows and page count of one ``search_in_a_register`` answer, or ``UpstreamError``."""
+	header = body.get("response_header")
+	if not isinstance(header, dict) or header.get("response_status") != "SUCCESS":
+		raise UpstreamError("malformed")
+	resp_body = body.get("response_body")
+	if not isinstance(resp_body, dict):
+		raise UpstreamError("malformed")
+	items = resp_body.get("response_payload")
+	if items is None:
+		items = []
+	if not isinstance(items, list):
+		raise UpstreamError("malformed")
+	pagination = resp_body.get("pagination_response") or {}
+	try:
+		total_pages = int(pagination.get("number_of_pages") or 0)
+	except (TypeError, ValueError):
+		raise UpstreamError("malformed") from None
+	return items, total_pages
+
+
+@dataclass(frozen=True)
+class Record:
+	"""One registered person found by ID: the registry's own ID, their phone and listed fields."""
+
+	reference: str
+	phone: str | None
+	display: dict[str, str | None]
+
+
 class _RegisterSearchClient(_Client):
 	path = "/register-data/search_in_a_register"
 	register_id = ""
@@ -212,22 +245,7 @@ class _RegisterSearchClient(_Client):
 				"filter_by": json.dumps(self._filter_by(area_code, level)),
 			},
 		)
-		header = body.get("response_header")
-		if not isinstance(header, dict) or header.get("response_status") != "SUCCESS":
-			raise UpstreamError("malformed")
-		resp_body = body.get("response_body")
-		if not isinstance(resp_body, dict):
-			raise UpstreamError("malformed")
-		items = resp_body.get("response_payload")
-		if items is None:
-			items = []
-		if not isinstance(items, list):
-			raise UpstreamError("malformed")
-		pagination = resp_body.get("pagination_response") or {}
-		try:
-			total_pages = int(pagination.get("number_of_pages") or 0)
-		except (TypeError, ValueError):
-			raise UpstreamError("malformed") from None
+		items, total_pages = _search_items(body)
 		people = []
 		for row in items:
 			if not isinstance(row, dict):
@@ -245,6 +263,30 @@ class _RegisterSearchClient(_Client):
 			)
 		next_cursor = str(page + 1) if page < total_pages else None
 		return Page(people, next_cursor)
+
+	def find(self, identifier: str) -> Record | None:
+		"""The ACTIVE record whose own ID is ``identifier``, or None.
+
+		The registry matches ``search_text`` against IDs, names and phones alike, so the rows come
+		back loose and only the one whose ``functional_record_id`` is exactly this ID counts."""
+		body = self._post(
+			{"register_id": self.register_id},
+			{
+				"current_page": 1,
+				"page_size": 20,
+				"search_text": identifier,
+				"sort_by": "",
+				"filter_by": json.dumps({"record_status": {"eq": "ACTIVE"}}),
+			},
+		)
+		items, _ = _search_items(body)
+		for row in items:
+			ref = row.get("functional_record_id") if isinstance(row, dict) else None
+			if isinstance(ref, str) and ref.casefold() == identifier.casefold():
+				display = _display_map(row)
+				display.update({code: row[code] for code in AREA_CODES if row.get(code)})
+				return Record(ref, display.get(self.phone_field) or None, display)
+		return None
 
 
 class RegisterClient(_RegisterSearchClient):
