@@ -1,0 +1,27 @@
+name: Charts
+
+# Lints both Helm charts against every environment's values, so a template that needs a value
+# nobody set fails on the pull request instead of at deploy time.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  helm-lint:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, staging]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: Service chart
+        run: helm lint helm/oan-campaigns-service -f "helm/environments/${{ matrix.env }}/oan-campaigns-service.yaml" --set frappe.image.tag=ci
+      - name: Gateway chart
+        run: helm lint apisix/k8s -f "helm/environments/${{ matrix.env }}/oan-campaigns-gateway.yaml"

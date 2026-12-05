@@ -11,6 +11,11 @@ hosts:
 # frappe.jobs.createSite.siteName in oan-campaigns-service.yaml.
 siteName: campaigns-service.qa.oanstaging.com
 
+# Redis shared by the APISIX gateway nodes. The oan_auth_service routes (added by
+# with_auth_routes) count their rate limits there, so the limit holds across nodes.
+redis:
+  host: apisix-redis-master.api6-gateway.svc.cluster.local
+
 # APISIX and Frappe in one cluster: the Frappe gunicorn Service of the release, port 8000.
 # For a gateway in another cluster, list the app nodes in externalHosts and use their node port.
 web:

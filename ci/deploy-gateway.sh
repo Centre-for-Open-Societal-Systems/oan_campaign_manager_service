@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install or upgrade the gateway routes (apisix/k8s, generated from the API spec) for the APISIX
-# Ingress Controller. Rate limits count on each gateway node (policy local), so no Redis is needed.
+# Ingress Controller. The app's own routes count rate limits per gateway node (policy local); the
+# oan_auth_service routes count them in the gateway's Redis (redis.host in the values).
 set -euo pipefail
 
 : "${KUBECONFIG:?KUBECONFIG is required}"
