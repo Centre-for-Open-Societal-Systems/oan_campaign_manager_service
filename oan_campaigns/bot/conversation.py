@@ -344,6 +344,11 @@ def _stop(t: _Turn) -> None:
 		t.reply(texts.STOP_STAFF, markup=t.main_menu())
 
 
+def _log_unavailable(t: _Turn, exc: UpstreamError) -> None:
+	"""Name the upstream reason (a code such as ``http_503`` or ``sms_not_sent``; never personal data)."""
+	frappe.logger("oan_campaigns").warning("bot link unavailable contact_ref=%s reason=%s", t.ref, exc)
+
+
 def _link_step(
 	t: _Turn, step: str, data: dict[str, Any], msg: dict[str, Any], text: str, update_id: int
 ) -> None:
@@ -372,7 +377,8 @@ def _link_step(
 				link_request_id=str(uuid.uuid5(LINK_NS, f"{t.ref}:{update_id}")),
 				language=t.language,
 			)
-		except UpstreamError:
+		except UpstreamError as exc:
+			_log_unavailable(t, exc)
 			t.reply(texts.COMMON_UNAVAILABLE, markup=t.share_contact())
 			return
 		if out["result"] == "code_sent":
@@ -397,7 +403,8 @@ def _link_step(
 			code=text,
 			language=t.language,
 		)
-	except UpstreamError:
+	except UpstreamError as exc:
+		_log_unavailable(t, exc)
 		t.reply(texts.COMMON_UNAVAILABLE, markup=t.back())
 		return
 	if out["result"] == "invalid":
@@ -424,7 +431,8 @@ def _staff_step(t: _Turn, text: str, update_id: int) -> None:
 			link_request_id=str(uuid.uuid5(LINK_NS, f"{t.ref}:{update_id}")),
 			language=t.language,
 		)
-	except UpstreamError:
+	except UpstreamError as exc:
+		_log_unavailable(t, exc)
 		t.reply(texts.COMMON_UNAVAILABLE, markup=t.back())
 		return
 	if out["result"] == "code_sent":

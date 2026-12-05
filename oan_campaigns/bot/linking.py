@@ -83,14 +83,7 @@ def _find_farmer(farmer_id: str) -> Subject | None:
 		"farmer",
 		record.reference,
 		record.phone,
-		{
-			"farmer_id": record.reference,
-			"kebele_code": record.display.get("kebele_code") or "",
-			"woreda_code": record.display.get("woreda_code") or "",
-			"zone_code": record.display.get("zone_code") or "",
-			"region_code": record.display.get("region_code") or "",
-			"kebele_name_en": record.display.get("kebele_name"),
-		},
+		{"farmer_id": record.reference, **record.areas, "kebele_name_en": record.display.get("kebele_name")},
 	)
 
 

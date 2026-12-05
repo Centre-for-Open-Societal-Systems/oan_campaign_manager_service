@@ -132,7 +132,7 @@ class _Client:
 		self.tokens = tokens
 		self.timeout = timeout
 
-	def _post(self, payload: dict, pagination: dict | None = None) -> dict:
+	def _post(self, payload: dict, pagination: dict | None = None, path: str | None = None) -> dict:
 		csrf = uuid.uuid4().hex
 		body_out = {
 			"request_header": {
@@ -155,7 +155,7 @@ class _Client:
 			}
 			try:
 				response = requests.post(
-					self.base_url + self.path,
+					self.base_url + (path or self.path),
 					json=body_out,
 					headers=headers,
 					cookies={"X-CSRF-Token": csrf},
@@ -185,7 +185,7 @@ def _display_map(item: dict) -> dict[str, str | None]:
 	return {f["field_name"]: f.get("value") for f in fields if isinstance(f, dict) and f.get("field_name")}
 
 
-AREA_CODES = ("region_code", "zone_code", "woreda_code", "kebele_code")
+AREA_LEVELS = ("region", "zone", "woreda", "kebele")
 
 
 def _search_items(body: dict) -> tuple[list, int]:
@@ -216,6 +216,7 @@ class Record:
 	reference: str
 	phone: str | None
 	display: dict[str, str | None]
+	areas: dict[str, str]  # {"region_code": "ET01", ..., "kebele_code": "ET01010805"}
 
 
 class _RegisterSearchClient(_Client):
@@ -284,9 +285,39 @@ class _RegisterSearchClient(_Client):
 			ref = row.get("functional_record_id") if isinstance(row, dict) else None
 			if isinstance(ref, str) and ref.casefold() == identifier.casefold():
 				display = _display_map(row)
-				display.update({code: row[code] for code in AREA_CODES if row.get(code)})
-				return Record(ref, display.get(self.phone_field) or None, display)
+				areas = self._areas(row.get("internal_record_id"))
+				return Record(ref, display.get(self.phone_field) or None, display, areas)
 		return None
+
+	def _areas(self, record_id: str | None) -> dict[str, str]:
+		"""The record's four area codes, read from its geo hierarchy (search rows carry only names).
+
+		Both registers keep the hierarchy; only the DA register also flattens it into
+		``*_code`` fields, so the hierarchy is the one source that works for both."""
+		if not record_id:
+			raise UpstreamError("malformed")
+		body = self._post(
+			{"subject_register_id": self.register_id, "subject_record_id": record_id},
+			path="/register-data/get_subject_record",
+		)
+		header = body.get("response_header")
+		record = (body.get("response_body") or {}).get("response_payload")
+		if (
+			not isinstance(header, dict)
+			or header.get("response_status") != "SUCCESS"
+			or not isinstance(record, dict)
+		):
+			raise UpstreamError("malformed")
+		hierarchy = (record.get("geo_code_hierarchy_json") or {}).get("hierarchy") or []
+		by_level = {
+			h.get("level"): h.get("level_value_id")
+			for h in hierarchy
+			if isinstance(h, dict) and h.get("level_value_id")
+		}
+		missing = [level for level in AREA_LEVELS if not by_level.get(level)]
+		if missing:
+			raise UpstreamError(f"no_{missing[0]}_code")
+		return {f"{level}_code": str(by_level[level]) for level in AREA_LEVELS}
 
 
 class RegisterClient(_RegisterSearchClient):
