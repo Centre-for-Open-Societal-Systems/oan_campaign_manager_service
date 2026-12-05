@@ -23,12 +23,11 @@ STOP_UPDATES_STOPPED = "stop.updates_stopped"
 STOP_STAFF = "stop.staff"
 
 STAFF_LINKED = "staff.linked"
-STAFF_CODE_INVALID = "staff.code_invalid"
-STAFF_CODE_EXPIRED = "staff.code_expired"
-STAFF_LOCKED = "staff.locked"
-STAFF_ASK_CODE = "staff.ask_code"
+STAFF_ASK_ID = "staff.ask_id"
+STAFF_NOT_FOUND = "staff.not_found"
 
 LINK_CODE_SENT = "link.code_sent"
+LINK_SMS_OTP = "link.sms_otp"
 LINK_NOT_FOUND = "link.not_found"
 LINK_NOT_OWN_CONTACT = "link.not_own_contact"
 LINK_RATE_LIMITED = "link.rate_limited"
@@ -143,19 +142,15 @@ TEXTS: dict[str, dict[str, str]] = {
 		"en": "Your work messages stay on. Your supervisor or the DA app can unlink this account.",
 		"am": "[am] stop.staff",
 	},
-	STAFF_ASK_CODE: {
-		"en": "Please type the 8-character code from the DA app.",
-		"am": "[am] staff.ask_code",
-	},
+	STAFF_ASK_ID: {"en": "Please type your DA ID.", "am": "[am] staff.ask_id"},
 	STAFF_LINKED: {"en": "You are linked as {role_name}.", "am": "[am] staff.linked"},
-	STAFF_CODE_INVALID: {"en": "That code is not correct.", "am": "[am] staff.code_invalid"},
-	STAFF_CODE_EXPIRED: {
-		"en": "That code has expired. Please get a new one in the DA app.",
-		"am": "[am] staff.code_expired",
+	STAFF_NOT_FOUND: {
+		"en": "We could not link this DA ID. Please contact your supervisor.",
+		"am": "[am] staff.not_found",
 	},
-	STAFF_LOCKED: {
-		"en": "Linking is paused for one hour after too many wrong codes.",
-		"am": "[am] staff.locked",
+	LINK_SMS_OTP: {
+		"en": "Your OpenAgriNet linking code is {code}. It expires in {minutes} minutes.",
+		"am": "[am] link.sms_otp",
 	},
 	LINK_ASK_FARMER_ID: {"en": "Please type your Farmer ID.", "am": "[am] link.ask_farmer_id"},
 	LINK_ASK_CONTACT: {

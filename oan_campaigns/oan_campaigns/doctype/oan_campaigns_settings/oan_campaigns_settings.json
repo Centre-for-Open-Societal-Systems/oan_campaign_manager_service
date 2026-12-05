@@ -40,7 +40,6 @@
   "sec_telegram_bot",
   "telegram_webhook_secret",
   "bot_contact_ref_key",
-  "bot_auth_url",
   "bot_broadcast_token",
   "col_telegram_bot",
   "bot_retention_days",
@@ -57,7 +56,7 @@
    "fieldname": "beneficiary_base_url",
    "fieldtype": "Data",
    "label": "Beneficiary API URL",
-   "description": "Scheme and host, e.g. https://farmer-registry.example.invalid. The app calls GET /api/v1/farmers"
+   "description": "Scheme and host of the Farmer Registry staff API, e.g. https://farmer-registry.example.invalid. The app calls POST /register-data/search_in_a_register"
   },
   {
    "fieldname": "sec_da",
@@ -67,8 +66,8 @@
   {
    "fieldname": "da_base_url",
    "fieldtype": "Data",
-   "label": "DA Backend URL",
-   "description": "The DA Services prefix, e.g. https://da.example.invalid/api/v1/da-services. The app calls GET /staff-by-area"
+   "label": "DA API URL",
+   "description": "Scheme and host of the DA Registry staff API, e.g. https://da-registry.example.invalid. The app calls POST /register-data/search_in_a_register"
   },
   {
    "fieldname": "sec_keycloak",
@@ -274,12 +273,6 @@
    "fieldtype": "Password",
    "label": "Bot Contact Ref Key",
    "description": "Base64 secret for HMAC-SHA256 contact_ref and phone fingerprints (auto-generated if empty)"
-  },
-  {
-   "fieldname": "bot_auth_url",
-   "fieldtype": "Data",
-   "label": "Bot Auth OTP URL",
-   "description": "Auth service base URL for linking OTP (/link-otp, /link-otp/verify)"
   },
   {
    "fieldname": "bot_broadcast_token",

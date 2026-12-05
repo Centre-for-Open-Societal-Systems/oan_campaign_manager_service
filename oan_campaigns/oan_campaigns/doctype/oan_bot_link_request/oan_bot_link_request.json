@@ -7,7 +7,10 @@
  "field_order": [
   "link_request_id",
   "contact_ref",
+  "kind",
   "farmer_id",
+  "da_ref",
+  "role",
   "registered_phone_fp",
   "linked_phone",
   "same_number",
@@ -16,6 +19,7 @@
   "zone_code",
   "region_code",
   "kebele_name_en",
+  "code_hash",
   "expires_at"
  ],
  "fields": [
@@ -34,10 +38,27 @@
    "search_index": 1
   },
   {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "farmer\nstaff",
+   "default": "farmer",
+   "reqd": 1
+  },
+  {
    "fieldname": "farmer_id",
    "fieldtype": "Data",
-   "label": "Farmer ID",
-   "reqd": 1
+   "label": "Farmer ID"
+  },
+  {
+   "fieldname": "da_ref",
+   "fieldtype": "Data",
+   "label": "DA ID"
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Data",
+   "label": "Staff Role"
   },
   {
    "fieldname": "registered_phone_fp",
@@ -80,6 +101,12 @@
    "fieldname": "kebele_name_en",
    "fieldtype": "Data",
    "label": "Kebele Name"
+  },
+  {
+   "fieldname": "code_hash",
+   "fieldtype": "Data",
+   "label": "Code Hash",
+   "reqd": 1
   },
   {
    "fieldname": "expires_at",

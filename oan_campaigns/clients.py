@@ -132,7 +132,7 @@ class _Client:
 		self.tokens = tokens
 		self.timeout = timeout
 
-	def _post(self, payload: dict, pagination: dict | None = None) -> dict:
+	def _post(self, payload: dict, pagination: dict | None = None, path: str | None = None) -> dict:
 		csrf = uuid.uuid4().hex
 		body_out = {
 			"request_header": {
@@ -155,7 +155,7 @@ class _Client:
 			}
 			try:
 				response = requests.post(
-					self.base_url + self.path,
+					self.base_url + (path or self.path),
 					json=body_out,
 					headers=headers,
 					cookies={"X-CSRF-Token": csrf},
@@ -185,6 +185,40 @@ def _display_map(item: dict) -> dict[str, str | None]:
 	return {f["field_name"]: f.get("value") for f in fields if isinstance(f, dict) and f.get("field_name")}
 
 
+AREA_LEVELS = ("region", "zone", "woreda", "kebele")
+
+
+def _search_items(body: dict) -> tuple[list, int]:
+	"""The rows and page count of one ``search_in_a_register`` answer, or ``UpstreamError``."""
+	header = body.get("response_header")
+	if not isinstance(header, dict) or header.get("response_status") != "SUCCESS":
+		raise UpstreamError("malformed")
+	resp_body = body.get("response_body")
+	if not isinstance(resp_body, dict):
+		raise UpstreamError("malformed")
+	items = resp_body.get("response_payload")
+	if items is None:
+		items = []
+	if not isinstance(items, list):
+		raise UpstreamError("malformed")
+	pagination = resp_body.get("pagination_response") or {}
+	try:
+		total_pages = int(pagination.get("number_of_pages") or 0)
+	except (TypeError, ValueError):
+		raise UpstreamError("malformed") from None
+	return items, total_pages
+
+
+@dataclass(frozen=True)
+class Record:
+	"""One registered person found by ID: the registry's own ID, their phone and listed fields."""
+
+	reference: str
+	phone: str | None
+	display: dict[str, str | None]
+	areas: dict[str, str]  # {"region_code": "ET01", ..., "kebele_code": "ET01010805"}
+
+
 class _RegisterSearchClient(_Client):
 	path = "/register-data/search_in_a_register"
 	register_id = ""
@@ -212,22 +246,7 @@ class _RegisterSearchClient(_Client):
 				"filter_by": json.dumps(self._filter_by(area_code, level)),
 			},
 		)
-		header = body.get("response_header")
-		if not isinstance(header, dict) or header.get("response_status") != "SUCCESS":
-			raise UpstreamError("malformed")
-		resp_body = body.get("response_body")
-		if not isinstance(resp_body, dict):
-			raise UpstreamError("malformed")
-		items = resp_body.get("response_payload")
-		if items is None:
-			items = []
-		if not isinstance(items, list):
-			raise UpstreamError("malformed")
-		pagination = resp_body.get("pagination_response") or {}
-		try:
-			total_pages = int(pagination.get("number_of_pages") or 0)
-		except (TypeError, ValueError):
-			raise UpstreamError("malformed") from None
+		items, total_pages = _search_items(body)
 		people = []
 		for row in items:
 			if not isinstance(row, dict):
@@ -245,6 +264,60 @@ class _RegisterSearchClient(_Client):
 			)
 		next_cursor = str(page + 1) if page < total_pages else None
 		return Page(people, next_cursor)
+
+	def find(self, identifier: str) -> Record | None:
+		"""The ACTIVE record whose own ID is ``identifier``, or None.
+
+		The registry matches ``search_text`` against IDs, names and phones alike, so the rows come
+		back loose and only the one whose ``functional_record_id`` is exactly this ID counts."""
+		body = self._post(
+			{"register_id": self.register_id},
+			{
+				"current_page": 1,
+				"page_size": 20,
+				"search_text": identifier,
+				"sort_by": "",
+				"filter_by": json.dumps({"record_status": {"eq": "ACTIVE"}}),
+			},
+		)
+		items, _ = _search_items(body)
+		for row in items:
+			ref = row.get("functional_record_id") if isinstance(row, dict) else None
+			if isinstance(ref, str) and ref.casefold() == identifier.casefold():
+				display = _display_map(row)
+				areas = self._areas(row.get("internal_record_id"))
+				return Record(ref, display.get(self.phone_field) or None, display, areas)
+		return None
+
+	def _areas(self, record_id: str | None) -> dict[str, str]:
+		"""The record's four area codes, read from its geo hierarchy (search rows carry only names).
+
+		Both registers keep the hierarchy; only the DA register also flattens it into
+		``*_code`` fields, so the hierarchy is the one source that works for both."""
+		if not record_id:
+			raise UpstreamError("malformed")
+		body = self._post(
+			{"subject_register_id": self.register_id, "subject_record_id": record_id},
+			path="/register-data/get_subject_record",
+		)
+		header = body.get("response_header")
+		record = (body.get("response_body") or {}).get("response_payload")
+		if (
+			not isinstance(header, dict)
+			or header.get("response_status") != "SUCCESS"
+			or not isinstance(record, dict)
+		):
+			raise UpstreamError("malformed")
+		hierarchy = (record.get("geo_code_hierarchy_json") or {}).get("hierarchy") or []
+		by_level = {
+			h.get("level"): h.get("level_value_id")
+			for h in hierarchy
+			if isinstance(h, dict) and h.get("level_value_id")
+		}
+		missing = [level for level in AREA_LEVELS if not by_level.get(level)]
+		if missing:
+			raise UpstreamError(f"no_{missing[0]}_code")
+		return {f"{level}_code": str(by_level[level]) for level in AREA_LEVELS}
 
 
 class RegisterClient(_RegisterSearchClient):

@@ -42,20 +42,20 @@ the MIT License, the same as the connector (see `LICENSE`).
 
 **Settings** (`OAN Campaigns Settings`, System Manager):
 
-| Setting                                             | Default            | Meaning                                                                                                                                                                  |
-| --------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Beneficiary API URL                                 | none               | Farmers: `GET /api/v1/farmers?level=woreda&code=`, cursor paging, `primary_phone`                                                                                        |
-| DA Backend URL                                      | none               | Staff: R6 `GET /staff-by-area` of the DA backend (contract 0.3.0), page numbers. The URL is the DA Services prefix, e.g. `https://da.example.invalid/api/v1/da-services` |
-| Master Data URL, Route, Token, Area Code Format     | none               | See "Areas and the wave plan"                                                                                                                                            |
-| Bot Link                                            | none               | Fills `{bot_link}` when the campaign has no bot link of its own                                                                                                          |
-| Daily Cap per Campaign                              | 20,000 SMS parts   | A campaign may set its own **Daily Cap**                                                                                                                                 |
-| Sending From, Sending To                            | 08:00, 20:00       | A campaign may set its own hours (both ends)                                                                                                                             |
-| Time Zone                                           | Africa/Addis_Ababa | The sending hours and the day of the cap                                                                                                                                 |
-| Batch per Run                                       | 500                | People read per campaign per run: one page of one woreda (1 to 500, R6's page limit)                                                                                     |
-| Scheduler Interval                                  | 5 minutes          | The job runs every minute and acts once per interval                                                                                                                     |
-| Upstream Timeout                                    | 20 seconds         | For both people sources                                                                                                                                                  |
-| Registration Event Token                            | none               | See "Registration events". Empty: every event is refused                                                                                                                 |
-| Always-on Campaign for Farmers, Staff, Participants | none               | Where a registration event adds the person                                                                                                                               |
+| Setting                                             | Default            | Meaning                                                                                                                           |
+| --------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Beneficiary API URL                                 | none               | Farmer Registry staff API, `POST /register-data/search_in_a_register`: campaign audience (by area) and bot linking (by Farmer ID) |
+| DA API URL                                          | none               | DA Registry staff API, same call: campaign audience (by area) and bot linking (by DA ID). URL is the registry host, no path       |
+| Master Data URL, Route, Token, Area Code Format     | none               | See "Areas and the wave plan"                                                                                                     |
+| Bot Link                                            | none               | Fills `{bot_link}` when the campaign has no bot link of its own                                                                   |
+| Daily Cap per Campaign                              | 20,000 SMS parts   | A campaign may set its own **Daily Cap**                                                                                          |
+| Sending From, Sending To                            | 08:00, 20:00       | A campaign may set its own hours (both ends)                                                                                      |
+| Time Zone                                           | Africa/Addis_Ababa | The sending hours and the day of the cap                                                                                          |
+| Batch per Run                                       | 500                | People read per campaign per run: one page of one woreda (1 to 500, R6's page limit)                                              |
+| Scheduler Interval                                  | 5 minutes          | The job runs every minute and acts once per interval                                                                              |
+| Upstream Timeout                                    | 20 seconds         | For both people sources                                                                                                           |
+| Registration Event Token                            | none               | See "Registration events". Empty: every event is refused                                                                          |
+| Always-on Campaign for Farmers, Staff, Participants | none               | Where a registration event adds the person                                                                                        |
 
 **Service account.** Both people sources take one Keycloak service account (client
 credentials): **Token URL**, **Client ID** and **Client Secret** (a Password field). The app
