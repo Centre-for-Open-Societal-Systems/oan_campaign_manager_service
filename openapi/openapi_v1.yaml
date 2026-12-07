@@ -26,6 +26,8 @@ tags:
   description: SMS parts per month, client and campaign
 - name: Settings
   description: Sending defaults, people sources, service account
+- name: Messages
+  description: One-time codes sent for other OAN services, with a Frappe API key and secret
 paths:
   /api/v1/campaigns:
     get:
@@ -2393,6 +2395,72 @@ paths:
       x-legacy-rpc-method: oan_campaigns.rest.v1.bot.get_broadcast_recipients
       x-gateway-tier: public-reference
       security: []
+  /api/v1/messages/sms:
+    post:
+      tags:
+      - Messages
+      summary: Send one SMS (a one-time code)
+      description: 'Send the SMS to 8028 at once and answer 202 with the message, or 200 when the same
+
+        `Idempotency-Key` and body were already accepted (nothing is sent again). The same key with
+
+        another body answers 409. A send 8028 did not accept answers 503 and is never repeated under
+
+        that key: ask for a new code with a new key. The text is not stored.'
+      operationId: post_api_v1_messages_sms
+      responses:
+        '202':
+          description: Sent to 8028 now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsMessage'
+        '200':
+          description: The same Idempotency-Key and body were accepted before; nothing was sent again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsMessage'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '409':
+          description: The Idempotency-Key was used with a different request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsError'
+        '422':
+          description: The request, or the Idempotency-Key header, is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsError'
+        '503':
+          description: 8028 did not accept it, or the outcome is not known; ask for a new code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsError'
+      x-legacy-rpc-method: oan_campaigns.rest.v1.messages.send_sms
+      x-gateway-tier: messages-sms
+      security:
+      - FrappeTokenAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmsRequest'
 components:
   securitySchemes:
     BearerAuth:
@@ -2400,6 +2468,13 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Provide JWT access token as `Bearer <token>` in the Authorization header.
+    FrappeTokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Frappe API key and secret of a user whose role can create OAN SMS Request, sent as
+        `token <api_key>:<api_secret>`. Generated on that user in the desk and checked by the app; the
+        gateway passes the header through.
   schemas:
     ApiMeta:
       type: object
@@ -2454,6 +2529,64 @@ components:
       - status
       - message
       description: Standard error envelope returned on 4xx/5xx responses
+    SmsMessage:
+      type: object
+      required:
+      - id
+      - idempotency_key
+      - channel
+      - status
+      - source_reference
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        channel:
+          type: string
+          enum:
+          - sms
+        status:
+          type: string
+          enum:
+          - sent
+          description: 8028 queued it; not handset delivery
+        source_reference:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+    SmsError:
+      type: object
+      required:
+      - status
+      - code
+      - message
+      properties:
+        status:
+          type: string
+          enum:
+          - error
+        code:
+          type: string
+          description: validation_failed, idempotency_conflict or service_unavailable
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              code:
+                type: string
     CreateCampaign:
       additionalProperties: false
       properties:
@@ -2862,4 +2995,37 @@ components:
           type: string
           default: null
           nullable: true
+      type: object
+    SmsRequest:
+      additionalProperties: false
+      properties:
+        recipient:
+          description: Ethiopian mobile number, +2519..., 09... or 07...
+          maxLength: 32
+          minLength: 1
+          type: string
+        text:
+          description: The SMS. It must fit one SMS part (160 GSM-7 characters, 70 otherwise)
+          maxLength: 500
+          minLength: 1
+          type: string
+        source_reference:
+          description: The caller's own reference for the message, for support; never the text
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$
+          type: string
+        purpose:
+          description: Only one-time codes are sent through this endpoint
+          type: string
+          enum:
+          - otp
+        expires_at:
+          description: When the code stops being valid; it is not sent after
+          format: date-time
+          type: string
+      required:
+      - recipient
+      - text
+      - source_reference
+      - purpose
+      - expires_at
       type: object

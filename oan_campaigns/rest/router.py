@@ -15,6 +15,7 @@ MODULES = [
 	"oan_campaigns.rest.v1.usage",
 	"oan_campaigns.rest.v1.settings",
 	"oan_campaigns.rest.v1.bot",
+	"oan_campaigns.rest.v1.messages",
 ]
 
 ensure_routes_registered = make_route_registrar(MODULES, NAMESPACE)

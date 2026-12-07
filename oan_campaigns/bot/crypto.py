@@ -45,6 +45,12 @@ def code_fingerprint(link_request_id: str, code: str) -> str:
 	return hmac.new(_key_bytes(), f"otp:{link_request_id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
+def sms_request_fingerprint(canonical_body: str) -> str:
+	"""HMAC-SHA256 hex of an SMS request body. Keyed, so a stored value cannot be matched to a
+	phone number and a short code by trying them all."""
+	return hmac.new(_key_bytes(), f"sms-request:{canonical_body}".encode(), hashlib.sha256).hexdigest()
+
+
 def masked_last_two(phone: str) -> str:
 	"""Return only the last two digits for user-facing SMS confirmation."""
 	digits = "".join(ch for ch in str(phone) if ch.isdigit())

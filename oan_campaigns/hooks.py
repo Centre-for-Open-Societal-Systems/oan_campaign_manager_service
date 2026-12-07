@@ -29,7 +29,7 @@ scheduler_events = {
 			"oan_campaigns.waves.run",
 			"oan_campaigns.bot.jobs.run_pending",
 		],
-		"0 * * * *": ["oan_campaigns.bot.jobs.purge"],
+		"0 * * * *": ["oan_campaigns.bot.jobs.purge", "oan_campaigns.sms_requests.purge"],
 		# Statistics: counts by woreda, failures by gateway code, linked counts, usage.
 		"*/15 * * * *": ["oan_campaigns.statistics.run_rollup"],
 	},

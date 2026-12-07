@@ -33,7 +33,84 @@ TIERS = {
 	"public-reference": {"minute": 60, "hour": 1000, "limit_by": "ip", "policy": "local"},
 	"campaigns-read": {"minute": 300, "hour": 10000, "limit_by": "consumer", "policy": "local"},
 	"campaigns-write": {"minute": 60, "hour": 1000, "limit_by": "consumer", "policy": "local"},
+	"messages-sms": {"minute": 30, "hour": 300, "limit_by": "ip", "policy": "local"},
 }
+
+# Besides BearerAuth, which the generator always declares.
+SECURITY_SCHEMES = {
+	"FrappeTokenAuth": {
+		"type": "apiKey",
+		"in": "header",
+		"name": "Authorization",
+		"description": "Frappe API key and secret of a user whose role can create OAN SMS Request, sent as `token <api_key>:<api_secret>`. Generated on that user in the desk and checked by the app; the gateway passes the header through.",
+	},
+}
+
+# The SMS endpoint answers in the OAN Messaging API contract, without the envelope, so its
+# bodies are described here and not by a `response_model`.
+SCHEMAS = {
+	"SmsMessage": {
+		"type": "object",
+		"required": ["id", "idempotency_key", "channel", "status", "source_reference", "created_at"],
+		"properties": {
+			"id": {"type": "string", "format": "uuid"},
+			"idempotency_key": {"type": "string"},
+			"channel": {"type": "string", "enum": ["sms"]},
+			"status": {
+				"type": "string",
+				"enum": ["sent"],
+				"description": "8028 queued it; not handset delivery",
+			},
+			"source_reference": {"type": "string"},
+			"created_at": {"type": "string", "format": "date-time"},
+			"expires_at": {"type": "string", "format": "date-time", "nullable": True},
+		},
+	},
+	"SmsError": {
+		"type": "object",
+		"required": ["status", "code", "message"],
+		"properties": {
+			"status": {"type": "string", "enum": ["error"]},
+			"code": {
+				"type": "string",
+				"description": "validation_failed, idempotency_conflict or service_unavailable",
+			},
+			"message": {"type": "string"},
+			"errors": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"properties": {"field": {"type": "string"}, "code": {"type": "string"}},
+				},
+			},
+		},
+	},
+}
+
+
+def customize_operation(op: dict, func_name: str, method: str) -> None:
+	"""Describe the SMS endpoint's own answers (see SCHEMAS)."""
+	if func_name != "send_sms":
+		return
+
+	def body(description: str, schema: str) -> dict:
+		return {
+			"description": description,
+			"content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{schema}"}}},
+		}
+
+	op["responses"] = {
+		"202": body("Sent to 8028 now", "SmsMessage"),
+		"200": body(
+			"The same Idempotency-Key and body were accepted before; nothing was sent again", "SmsMessage"
+		),
+		"401": op["responses"]["401"],
+		"403": op["responses"]["403"],
+		"409": body("The Idempotency-Key was used with a different request", "SmsError"),
+		"422": body("The request, or the Idempotency-Key header, is invalid", "SmsError"),
+		"503": body("8028 did not accept it, or the outcome is not known; ask for a new code", "SmsError"),
+	}
+
 
 DESCRIPTION = (
 	"API of the OAN Campaigns app for the Campaign Manager portal: campaigns (draft, approval by "
@@ -56,7 +133,11 @@ def main() -> None:
 			"oan_campaigns.rest.v1.usage",
 			"oan_campaigns.rest.v1.settings",
 			"oan_campaigns.rest.v1.bot",
+			"oan_campaigns.rest.v1.messages",
 		],
+		security_schemes=SECURITY_SCHEMES,
+		schemas=SCHEMAS,
+		customize_operation=customize_operation,
 		title="OAN Campaigns API",
 		description=DESCRIPTION,
 		upstream_host_env="OAN_CAMPAIGNS_UPSTREAM_HOST",
@@ -74,6 +155,10 @@ def main() -> None:
 			{"name": "Areas", "description": "Region, Zone and Woreda pickers; sync from Master Data"},
 			{"name": "Usage", "description": "SMS parts per month, client and campaign"},
 			{"name": "Settings", "description": "Sending defaults, people sources, service account"},
+			{
+				"name": "Messages",
+				"description": "One-time codes sent for other OAN services, with a Frappe API key and secret",
+			},
 		],
 	)
 
