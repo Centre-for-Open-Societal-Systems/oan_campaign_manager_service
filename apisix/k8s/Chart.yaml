@@ -6,3 +6,6 @@ description: APISIX Ingress Controller routes of the OAN Campaigns API, generate
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
+annotations:
+  oan.org/owner: OpenAgriNet (OAN)
+  oan.org/chart-source: https://github.com/Centre-for-Open-Societal-Systems/oan_campaign_manager_service/tree/develop/apisix/k8s
