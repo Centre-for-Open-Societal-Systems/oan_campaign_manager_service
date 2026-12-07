@@ -81,7 +81,9 @@ def package_chart(env, work, source, name, output, release, overlay, image=False
 	if image:
 		values = chart / "values.yaml"
 		values.write_text(
-			generic.set_image(values.read_text(encoding="utf-8"), "frappe.image", env["IMAGE_REPOSITORY"], version),
+			generic.set_image(
+				values.read_text(encoding="utf-8"), "frappe.image", env["IMAGE_REPOSITORY"], version
+			),
 			encoding="utf-8",
 		)
 	metadata = chart / "Chart.yaml"
@@ -91,7 +93,19 @@ def package_chart(env, work, source, name, output, release, overlay, image=False
 	)
 	shutil.rmtree(str(output), ignore_errors=True)
 	output.mkdir()
-	run(["helm", "package", str(chart), "--version", version, "--app-version", version, "--destination", str(output)])
+	run(
+		[
+			"helm",
+			"package",
+			str(chart),
+			"--version",
+			version,
+			"--app-version",
+			version,
+			"--destination",
+			str(output),
+		]
+	)
 	print("packaged %s-%s.tgz" % (name, version))
 	return 0
 
@@ -104,15 +118,25 @@ def package_build(env, work):
 
 def gateway_package_build(env, work):
 	return package_chart(
-		env, work, ROOT / "apisix" / "k8s", GATEWAY_CHART, GATEWAY_OUTPUT, "campaigns-gateway", "oan-campaigns-gateway"
+		env,
+		work,
+		ROOT / "apisix" / "k8s",
+		GATEWAY_CHART,
+		GATEWAY_OUTPUT,
+		"campaigns-gateway",
+		"oan-campaigns-gateway",
 	)
 
 
 def published_commit(env, name, chart):
 	"""oan.org/source-commit of the archive already in repository/<channel>/ of oan-helm, or None."""
 	request = urllib.request.Request(
-		"https://api.github.com/repos/%s/contents/repository/%s/%s" % (OAN_HELM_SLUG, env["BRANCH_NAME"], name),
-		headers={"Accept": "application/vnd.github.raw", "Authorization": "Bearer " + env.get("GH_TOKEN", "")},
+		"https://api.github.com/repos/%s/contents/repository/%s/%s"
+		% (OAN_HELM_SLUG, env["BRANCH_NAME"], name),
+		headers={
+			"Accept": "application/vnd.github.raw",
+			"Authorization": "Bearer " + env.get("GH_TOKEN", ""),
+		},
 	)
 	try:
 		with urllib.request.urlopen(request) as response:
@@ -139,7 +163,10 @@ def publish_build(env, work, output=OUTPUT, chart=CHART):
 		if published_commit(env, archives[0].name, chart) == env["SOURCE_COMMIT"]:
 			print("%s was published by an earlier run of this commit." % archives[0].name)
 			return 0
-		print("FAIL: %s is already published for another commit; the chart was not published." % archives[0].name)
+		print(
+			"FAIL: %s is already published for another commit; the chart was not published."
+			% archives[0].name
+		)
 		return 1
 	return result.returncode
 
