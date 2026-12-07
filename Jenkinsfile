@@ -11,7 +11,7 @@
 //              staging kubeconfig, then published to repository/staging/ of oan-helm.
 //  other    -> nothing (pull requests are tested by GitHub Actions).
 //
-//  Tag: develop <init.yaml version>-develop.<build>, staging <init.yaml version>-staging.<build>
+//  Tag: develop <__version__>-develop.<build>, staging <init.yaml version>-staging.<build>
 //  (image tag = chart version).
 //
 //  Agent needs: docker (+buildx), aws cli v2, git, helm. Deploy agent (label oan-ci-deploy): helm,
