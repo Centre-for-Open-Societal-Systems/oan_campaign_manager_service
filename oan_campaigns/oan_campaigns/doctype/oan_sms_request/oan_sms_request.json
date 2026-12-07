@@ -78,6 +78,7 @@
  "owner": "Administrator",
  "permissions": [
   {
+   "create": 1,
    "read": 1,
    "role": "System Manager"
   }

@@ -16,12 +16,7 @@ before_request = ["oan_campaigns.rest.router.ensure_routes_registered"]
 
 # Roles are synced on install and migrate via fixtures.
 fixtures = [
-	{
-		"dt": "Role",
-		"filters": [
-			["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer", "OAN SMS Sender"]]
-		],
-	}
+	{"dt": "Role", "filters": [["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer"]]]}
 ]
 
 # Waves: every minute the job checks the interval in OAN Campaigns Settings (default 5

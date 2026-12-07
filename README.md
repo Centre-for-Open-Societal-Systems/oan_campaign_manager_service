@@ -165,8 +165,9 @@ manager sending a one-time code. It answers in the OAN Messaging API contract (t
 `created_at` and `expires_at`; errors carry `code` and `errors`), so a caller that uses the
 OAN Messaging client only needs this app's URL and credential.
 
-- **Caller**: a Frappe user holding the role `OAN SMS Sender` (no desk access), with an API
-  key and secret generated on it. The call sends `Authorization: token <api_key>:<api_secret>`
+- **Caller**: a Frappe user whose role can Create `OAN SMS Request` (granted in the Role
+  Permissions Manager; no role name is built into the app), with an API key and secret
+  generated on it. The call sends `Authorization: token <api_key>:<api_secret>`
   and an `Idempotency-Key` header (8 to 128 characters of letters, digits and `. _ : -`). The
   path is limited per IP at the gateway (tier `messages-sms`).
 - **Body**: `recipient` (an Ethiopian mobile number), `text` (one SMS part), `source_reference`,
@@ -182,7 +183,7 @@ OAN Messaging client only needs this app's URL and credential.
   8028 may already hold the message, so the caller asks for a new code with a new key. Keys
   are forgotten after 30 days (hourly job).
 
-To give a service access, create the user in the desk, give it `OAN SMS Sender`, use
+To give a service access, create the user in the desk, give it a role that can Create `OAN SMS Request`, use
 "Generate Keys" on the user, and hand over `<api_key>:<api_secret>` once. To rotate, generate
 new keys on the same user. To stop a service, disable the user.
 

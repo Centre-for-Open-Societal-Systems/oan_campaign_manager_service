@@ -1,7 +1,7 @@
 """SMS requests from other OAN services (/api/v1/messages/sms), in the OAN Messaging API contract.
 
-Called by the consent manager to send a one-time code, as a Frappe API user holding the OAN SMS
-Sender role (`Authorization: token <api_key>:<api_secret>`). The answers are the contract's own
+Called by the consent manager to send a one-time code, as a Frappe API user whose role can create
+OAN SMS Request (`Authorization: token <api_key>:<api_secret>`). The answers are the contract's own
 (202 and 200 carry the message, errors carry `code` and `errors`), not the portal's envelope,
 because the callers use the OAN Messaging client. Hence no `@handle_api_errors` here: the
 handler returns plain dicts and sets the status itself.
@@ -13,14 +13,13 @@ import re
 from typing import Annotated, Literal
 
 import frappe
-from oan_auth_service.api.utils import api_doc, validate_request
+from oan_auth_service.api.utils import api_doc, require_permission, validate_request
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from oan_campaigns import sms_requests
 from oan_campaigns.rest.v1._common import TIER_MESSAGES, Body, route
 
 TAGS = ["Messages"]
-SENDER_ROLE = "OAN SMS Sender"
 IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\-]{7,127}$")
 
 
@@ -50,9 +49,9 @@ def _error(status: int, code: str, message: str, errors: list[dict] | None = Non
 	summary="Send one SMS (a one-time code)",
 	tier=TIER_MESSAGES,
 	auth="api_key",
-	roles=(SENDER_ROLE,),
 	security="FrappeTokenAuth",
 )
+@require_permission("OAN SMS Request", "create")
 @validate_request(SmsRequest)
 @api_doc(summary="Send one SMS (a one-time code)", tags=TAGS)
 def send_sms(**kwargs):

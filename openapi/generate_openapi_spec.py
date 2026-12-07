@@ -42,7 +42,7 @@ SECURITY_SCHEMES = {
 		"type": "apiKey",
 		"in": "header",
 		"name": "Authorization",
-		"description": "Frappe API key and secret of a user holding OAN SMS Sender, sent as `token <api_key>:<api_secret>`. Generated on that user in the desk and checked by the app; the gateway passes the header through.",
+		"description": "Frappe API key and secret of a user whose role can create OAN SMS Request, sent as `token <api_key>:<api_secret>`. Generated on that user in the desk and checked by the app; the gateway passes the header through.",
 	},
 }
 
