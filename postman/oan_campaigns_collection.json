@@ -947,6 +947,38 @@
           }
         }
       ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Send one SMS (a one-time code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/messages/sms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Join the OAN bot: {bot_link}\",\n  \"purpose\": \"Invitation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send the SMS to 8028 at once and answer 202 with the message, or 200 when the same\n`Idempotency-Key` and body were already accepted (nothing is sent again). The same key with\nanother body answers 409. A send 8028 did not accept answers 503 and is never repeated under\nthat key: ask for a new code with a new key. The text is not stored."
+          }
+        }
+      ]
     }
   ]
 }

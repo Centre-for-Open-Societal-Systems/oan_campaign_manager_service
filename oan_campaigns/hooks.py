@@ -16,7 +16,12 @@ before_request = ["oan_campaigns.rest.router.ensure_routes_registered"]
 
 # Roles are synced on install and migrate via fixtures.
 fixtures = [
-	{"dt": "Role", "filters": [["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer"]]]}
+	{
+		"dt": "Role",
+		"filters": [
+			["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer", "OAN SMS Sender"]]
+		],
+	}
 ]
 
 # Waves: every minute the job checks the interval in OAN Campaigns Settings (default 5
@@ -29,7 +34,7 @@ scheduler_events = {
 			"oan_campaigns.waves.run",
 			"oan_campaigns.bot.jobs.run_pending",
 		],
-		"0 * * * *": ["oan_campaigns.bot.jobs.purge"],
+		"0 * * * *": ["oan_campaigns.bot.jobs.purge", "oan_campaigns.sms_requests.purge"],
 		# Statistics: counts by woreda, failures by gateway code, linked counts, usage.
 		"*/15 * * * *": ["oan_campaigns.statistics.run_rollup"],
 	},
