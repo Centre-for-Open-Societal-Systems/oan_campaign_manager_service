@@ -3,7 +3,7 @@
 Run by the Jenkins stages of every develop and staging build. The steps are oan-helm's scripts/ci/app_chart.py;
 this file only holds the constants of this repository and loads that file at OAN_HELM_REF:
 
-    package_chart.py version   the chart version, also the image tag: <__version__>-develop.<BUILD_NUMBER> on develop,
+    package_chart.py version   the chart version, also the image tag: <init.yaml version>-develop.<BUILD_NUMBER> on develop,
                                <init.yaml version>-staging.<BUILD_NUMBER> on staging
     package_chart.py package   develop: writes built-chart/oan-campaigns-service-<version>.tgz with the image pinned by digest
     package_chart.py promote   staging: the develop chart of this source tree, its image also tagged for staging
@@ -32,8 +32,8 @@ CONFIG = {
 	"values_overlay": "helm/environments/dev/oan-campaigns-service.yaml",
 	"image_path": "frappe.image",
 	"version": {
-		"file": "oan_campaigns/__init__.py",
-		"pattern": r'(?m)^__version__ = "(\d+\.\d+\.\d+)"$',
+		"file": "init.yaml",
+		"pattern": r"(?m)^version:\s*(\d+\.\d+\.\d+)\s*$",
 	},
 	"promote": {
 		"release_name": "campaigns",
