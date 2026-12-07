@@ -19,6 +19,7 @@
 //                                    (this one and Centre-for-Open-Societal-Systems/oan_messaging_service)
 //    oan-dev-kubeconfig              file: kubeconfig of the dev deployer
 //    oan-qa-kubeconfig               file: kubeconfig of the staging deployer
+//    oan-helm-fork-token             username + token with push access to oan-helm (chart publish)
 //  `aws ecr get-login-password` uses the agent's AWS identity, which needs ECR push on ECR_REPO.
 //
 //  The connector: this build installs Centre-for-Open-Societal-Systems/oan_messaging_service, which keeps the
@@ -97,6 +98,21 @@ pipeline {
         unstash 'built-charts'
         withCredentials([file(credentialsId: env.BRANCH_NAME == 'staging' ? 'oan-qa-kubeconfig' : 'oan-dev-kubeconfig', variable: 'KUBECONFIG')]) {
           sh 'bash ci/deploy-gateway.sh'
+        }
+      }
+    }
+
+    // Adds the archives built by 'Package charts' to repository/<develop|staging>/ of oan-helm, only after
+    // the deploys succeeded. UNSTABLE, not failed: the release is already installed.
+    stage('Publish charts') {
+      when { anyOf { branch 'develop'; branch 'staging' } }
+      steps {
+        unstash 'built-charts'
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+            sh 'python3 ci/package_chart.py publish'
+            sh 'python3 ci/package_chart.py gateway-publish'
+          }
         }
       }
     }
