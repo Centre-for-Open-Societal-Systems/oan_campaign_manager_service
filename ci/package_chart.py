@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OAN_HELM = "https://github.com/Centre-for-Open-Societal-Systems/oan-helm.git"
-OAN_HELM_REF = "6fd3b4b3f4facbcef95545b9cc3303ceaa8d674d"
+OAN_HELM_REF = "main"
 
 CONFIG = {
 	"chart": "oan-campaigns-service",
