@@ -8,7 +8,7 @@
 //              (ci/deploy-gateway.sh), then publish both charts to repository/develop/ of oan-helm.
 //  staging  -> nothing is rebuilt: ci/package_chart.py promote takes develop's chart of this very source
 //              tree and tags its image for staging, deployed with helm/environments/staging and the
-//              staging kubeconfig, then published to repository/staging/ of oan-helm.
+//              staging kubeconfig, then publishes both charts to repository/staging/ of oan-helm.
 //  other    -> nothing (pull requests are tested by GitHub Actions).
 //
 //  Tag: develop <init.yaml version>-develop.<build>, staging <init.yaml version>-staging.<build>
@@ -97,10 +97,9 @@ pipeline {
       }
     }
 
-    // The routes chart (apisix/k8s) is packaged on every develop build. Staging installs apisix/k8s from the
-    // checkout (ci/deploy-gateway.sh), as the other services do.
+    // Package the routes chart (apisix/k8s) on every develop and staging build.
     stage('Package gateway chart') {
-      when { branch 'develop' }
+      when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
         sh 'python3 ci/package_chart.py gateway-package'
         stash name: 'built-gateway-chart', includes: 'built-gateway-chart/**'
@@ -126,9 +125,7 @@ pipeline {
       options { timeout(time: 15, unit: 'MINUTES') }
       steps {
         checkout scm
-        script {
-          if (env.BRANCH_NAME == 'develop') { unstash 'built-gateway-chart' }
-        }
+        unstash 'built-gateway-chart'
         withCredentials([file(credentialsId: env.BRANCH_NAME == 'staging' ? 'oan-qa-kubeconfig' : 'oan-dev-kubeconfig', variable: 'KUBECONFIG')]) {
           sh 'bash ci/deploy-gateway.sh'
         }
@@ -149,7 +146,7 @@ pipeline {
     }
 
     stage('Publish gateway chart') {
-      when { branch 'develop' }
+      when { anyOf { branch 'develop'; branch 'staging' } }
       steps {
         catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
           withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
