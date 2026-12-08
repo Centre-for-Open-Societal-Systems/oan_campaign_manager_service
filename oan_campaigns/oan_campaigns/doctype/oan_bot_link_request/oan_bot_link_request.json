@@ -1,0 +1,138 @@
+{
+ "actions": [],
+ "autoname": "field:link_request_id",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "link_request_id",
+  "contact_ref",
+  "kind",
+  "farmer_id",
+  "da_ref",
+  "role",
+  "registered_phone_fp",
+  "linked_phone",
+  "same_number",
+  "kebele_code",
+  "woreda_code",
+  "zone_code",
+  "region_code",
+  "kebele_name_en",
+  "code_hash",
+  "expires_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "link_request_id",
+   "fieldtype": "Data",
+   "label": "Link Request ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "contact_ref",
+   "fieldtype": "Data",
+   "label": "Contact Ref",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "farmer\nstaff",
+   "default": "farmer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "farmer_id",
+   "fieldtype": "Data",
+   "label": "Farmer ID"
+  },
+  {
+   "fieldname": "da_ref",
+   "fieldtype": "Data",
+   "label": "DA ID"
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Data",
+   "label": "Staff Role"
+  },
+  {
+   "fieldname": "registered_phone_fp",
+   "fieldtype": "Data",
+   "label": "Registered Phone Fingerprint",
+   "reqd": 1
+  },
+  {
+   "fieldname": "linked_phone",
+   "fieldtype": "Password",
+   "label": "Linked Phone"
+  },
+  {
+   "fieldname": "same_number",
+   "fieldtype": "Check",
+   "label": "Same Number",
+   "default": "1"
+  },
+  {
+   "fieldname": "kebele_code",
+   "fieldtype": "Data",
+   "label": "Kebele Code"
+  },
+  {
+   "fieldname": "woreda_code",
+   "fieldtype": "Data",
+   "label": "Woreda Code"
+  },
+  {
+   "fieldname": "zone_code",
+   "fieldtype": "Data",
+   "label": "Zone Code"
+  },
+  {
+   "fieldname": "region_code",
+   "fieldtype": "Data",
+   "label": "Region Code"
+  },
+  {
+   "fieldname": "kebele_name_en",
+   "fieldtype": "Data",
+   "label": "Kebele Name"
+  },
+  {
+   "fieldname": "code_hash",
+   "fieldtype": "Data",
+   "label": "Code Hash",
+   "reqd": 1
+  },
+  {
+   "fieldname": "expires_at",
+   "fieldtype": "Datetime",
+   "label": "Expires At",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "OAN Bot Link Request",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

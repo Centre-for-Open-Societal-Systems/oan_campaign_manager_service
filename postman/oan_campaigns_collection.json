@@ -906,6 +906,79 @@
           }
         }
       ]
+    },
+    {
+      "name": "Bot",
+      "item": [
+        {
+          "name": "Telegram Bot API webhook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/telegram/webhook",
+            "description": "Receive one Telegram Bot API update (verified by X-Telegram-Bot-Api-Secret-Token)."
+          }
+        },
+        {
+          "name": "Create a Telegram broadcast",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts",
+            "description": "Create a Telegram broadcast"
+          }
+        },
+        {
+          "name": "Get Telegram broadcast progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts/{{campaign}}",
+            "description": "Get Telegram broadcast progress"
+          }
+        },
+        {
+          "name": "List Telegram broadcast recipients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bot/broadcasts/{{campaign}}/telegram-recipients",
+            "description": "List Telegram broadcast recipients"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Send one SMS (a one-time code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/messages/sms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Join the OAN bot: {bot_link}\",\n  \"purpose\": \"Invitation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send the SMS to 8028 at once and answer 202 with the message, or 200 when the same\n`Idempotency-Key` and body were already accepted (nothing is sent again). The same key with\nanother body answers 409. A send 8028 did not accept answers 503 and is never repeated under\nthat key: ask for a new code with a new key. The text is not stored."
+          }
+        }
+      ]
     }
   ]
 }

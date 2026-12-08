@@ -36,7 +36,15 @@
   "event_token",
   "farmers_event_campaign",
   "staff_event_campaign",
-  "participants_event_campaign"
+  "participants_event_campaign",
+  "sec_telegram_bot",
+  "telegram_webhook_secret",
+  "bot_contact_ref_key",
+  "bot_broadcast_token",
+  "col_telegram_bot",
+  "bot_retention_days",
+  "bot_update_id_days",
+  "bot_conversation_minutes"
  ],
  "fields": [
   {
@@ -48,7 +56,7 @@
    "fieldname": "beneficiary_base_url",
    "fieldtype": "Data",
    "label": "Beneficiary API URL",
-   "description": "Scheme and host, e.g. https://farmer-registry.example.invalid. The app calls GET /api/v1/farmers"
+   "description": "Scheme and host of the Farmer Registry staff API, e.g. https://farmer-registry.example.invalid. The app calls POST /register-data/search_in_a_register"
   },
   {
    "fieldname": "sec_da",
@@ -58,8 +66,8 @@
   {
    "fieldname": "da_base_url",
    "fieldtype": "Data",
-   "label": "DA Backend URL",
-   "description": "The DA Services prefix, e.g. https://da.example.invalid/api/v1/da-services. The app calls GET /staff-by-area"
+   "label": "DA API URL",
+   "description": "Scheme and host of the DA Registry staff API, e.g. https://da-registry.example.invalid. The app calls POST /register-data/search_in_a_register"
   },
   {
    "fieldname": "sec_keycloak",
@@ -248,6 +256,52 @@
    "fieldtype": "Link",
    "label": "Always-on Campaign for Participants",
    "options": "OAN Campaign"
+  },
+  {
+   "fieldname": "sec_telegram_bot",
+   "fieldtype": "Section Break",
+   "label": "Telegram Bot"
+  },
+  {
+   "fieldname": "telegram_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Telegram Webhook Secret",
+   "description": "Checked against X-Telegram-Bot-Api-Secret-Token on /api/v1/telegram/webhook"
+  },
+  {
+   "fieldname": "bot_contact_ref_key",
+   "fieldtype": "Password",
+   "label": "Bot Contact Ref Key",
+   "description": "Base64 secret for HMAC-SHA256 contact_ref and phone fingerprints (auto-generated if empty)"
+  },
+  {
+   "fieldname": "bot_broadcast_token",
+   "fieldtype": "Password",
+   "label": "Bot Broadcast Token",
+   "description": "Bearer token(s), comma-separated, for DA backend calling /api/v1/bot/broadcasts"
+  },
+  {
+   "fieldname": "col_telegram_bot",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "bot_retention_days",
+   "fieldtype": "Int",
+   "label": "Stopped Retention (days)",
+   "default": "90"
+  },
+  {
+   "fieldname": "bot_update_id_days",
+   "fieldtype": "Int",
+   "label": "Update Dedupe Retention (days)",
+   "default": "30"
+  },
+  {
+   "fieldname": "bot_conversation_minutes",
+   "fieldtype": "Int",
+   "label": "Conversation Step Timeout (minutes)",
+   "default": "30"
   }
  ],
  "index_web_pages_for_search": 0,

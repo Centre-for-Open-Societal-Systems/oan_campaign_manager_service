@@ -7,7 +7,7 @@ the API published through APISIX with the routes in `apisix/`.
 
 | Piece                                         | Where                                                                                                 |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Image build, chart packaging, deploy          | `Jenkinsfile`, `ci/package-chart.sh`, `ci/deploy-helm.sh`, `ci/deploy-gateway.sh`                     |
+| Image build, chart packaging, deploy          | `Jenkinsfile`, `ci/package_chart.py`, `ci/deploy-helm.sh`, `ci/deploy-gateway.sh`                     |
 | Site chart                                    | `helm/oan-campaigns-service` (release `campaigns`, namespace `campaigns`)                             |
 | Settings written on every install and upgrade | `templates/site-settings.yaml` runs `oan_campaigns.site_settings.sync`                                |
 | Gateway routes                                | `apisix/` (generated from the API spec by `openapi/generate_openapi_spec.py`; CI fails if they drift) |
@@ -59,13 +59,16 @@ once and keeps them.
 
 - **8028 SMS gateway**: configure `messagingSettings.enabled: 1`, `messagingSettings.base_url`, and the 8028 credentials in `oan-campaigns-messaging` (`oan_messaging_service` sends directly to 8028).
 - **Keycloak**: a confidential client with the client-credentials grant (the service account),
-  allowed to read the beneficiary API, the DA backend's staff-by-area route and Master Data.
+  allowed to read the Farmer and DA registry search, and Master Data.
 - **Bot Services**: the app reads `GET /links/counts` for the linked counts.
 
 ### 4. Jenkins
 
 A multibranch pipeline on this repository with the credentials the `Jenkinsfile` header lists. The
-branch `main` deploys to dev, `staging` to staging.
+branch `develop` builds and deploys to dev and publishes the charts to `repository/develop/` of oan-helm.
+`staging` rebuilds nothing: it promotes develop's chart and image for the same source tree to staging
+(`ci/package_chart.py promote`) and publishes to `repository/staging/`. Bring develop into `staging`
+with a pull request.
 
 ## Known limits of this release
 
@@ -85,7 +88,7 @@ branch `main` deploys to dev, `staging` to staging.
 ## Checks
 
 - `helm lint` and `helm template` of both charts with each environment's values
-  (`ci/package-chart.sh` runs the lint).
+  (the helm-lint workflow runs the lint).
 - After a deploy: the site-settings Job completed; `GET https://<api host>/v1/campaigns/health`
   through the gateway answers 200; in the desk, OAN Campaigns Settings shows the hosts and the
   secrets as set.

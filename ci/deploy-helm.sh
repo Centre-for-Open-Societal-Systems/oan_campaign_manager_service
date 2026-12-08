@@ -16,7 +16,7 @@ CHART_TGZ="built-chart/oan-campaigns-service-${IMMUTABLE_TAG}.tgz"
 VALUES="helm/environments/${DEPLOY_ENV}/oan-campaigns-service.yaml"
 NS="${CAMPAIGNS_NAMESPACE}"
 
-test -f "${CHART_TGZ}" || { echo "${CHART_TGZ} is missing: run ci/package-chart.sh first" >&2; exit 1; }
+test -f "${CHART_TGZ}" || { echo "${CHART_TGZ} is missing: run ci/package_chart.py package (or promote) first" >&2; exit 1; }
 echo "=== Deploying ${RELEASE} ${IMMUTABLE_TAG} to ${DEPLOY_ENV}, namespace ${NS} ==="
 
 # The database root password the create-site job uses, copied from the frappe-common release

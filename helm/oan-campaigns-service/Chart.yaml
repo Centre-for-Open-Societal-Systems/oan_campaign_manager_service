@@ -15,3 +15,8 @@ dependencies:
 - name: frappe-service
   alias: frappe
   version: 8.0.91-oan.4
+
+annotations:
+  oan.org/owner: OpenAgriNet (OAN)
+  oan.org/application-source: https://github.com/Centre-for-Open-Societal-Systems/oan_campaign_manager_service
+  oan.org/chart-source: https://github.com/Centre-for-Open-Societal-Systems/oan_campaign_manager_service/tree/develop/helm/oan-campaigns-service

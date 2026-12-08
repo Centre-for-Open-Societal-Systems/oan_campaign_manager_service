@@ -42,20 +42,20 @@ the MIT License, the same as the connector (see `LICENSE`).
 
 **Settings** (`OAN Campaigns Settings`, System Manager):
 
-| Setting                                             | Default            | Meaning                                                                                                                                                                  |
-| --------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Beneficiary API URL                                 | none               | Farmers: `GET /api/v1/farmers?level=woreda&code=`, cursor paging, `primary_phone`                                                                                        |
-| DA Backend URL                                      | none               | Staff: R6 `GET /staff-by-area` of the DA backend (contract 0.3.0), page numbers. The URL is the DA Services prefix, e.g. `https://da.example.invalid/api/v1/da-services` |
-| Master Data URL, Route, Token, Area Code Format     | none               | See "Areas and the wave plan"                                                                                                                                            |
-| Bot Link                                            | none               | Fills `{bot_link}` when the campaign has no bot link of its own                                                                                                          |
-| Daily Cap per Campaign                              | 20,000 SMS parts   | A campaign may set its own **Daily Cap**                                                                                                                                 |
-| Sending From, Sending To                            | 08:00, 20:00       | A campaign may set its own hours (both ends)                                                                                                                             |
-| Time Zone                                           | Africa/Addis_Ababa | The sending hours and the day of the cap                                                                                                                                 |
-| Batch per Run                                       | 500                | People read per campaign per run: one page of one woreda (1 to 500, R6's page limit)                                                                                     |
-| Scheduler Interval                                  | 5 minutes          | The job runs every minute and acts once per interval                                                                                                                     |
-| Upstream Timeout                                    | 20 seconds         | For both people sources                                                                                                                                                  |
-| Registration Event Token                            | none               | See "Registration events". Empty: every event is refused                                                                                                                 |
-| Always-on Campaign for Farmers, Staff, Participants | none               | Where a registration event adds the person                                                                                                                               |
+| Setting                                             | Default            | Meaning                                                                                                                           |
+| --------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Beneficiary API URL                                 | none               | Farmer Registry staff API, `POST /register-data/search_in_a_register`: campaign audience (by area) and bot linking (by Farmer ID) |
+| DA API URL                                          | none               | DA Registry staff API, same call: campaign audience (by area) and bot linking (by DA ID). URL is the registry host, no path       |
+| Master Data URL, Route, Token, Area Code Format     | none               | See "Areas and the wave plan"                                                                                                     |
+| Bot Link                                            | none               | Fills `{bot_link}` when the campaign has no bot link of its own                                                                   |
+| Daily Cap per Campaign                              | 20,000 SMS parts   | A campaign may set its own **Daily Cap**                                                                                          |
+| Sending From, Sending To                            | 08:00, 20:00       | A campaign may set its own hours (both ends)                                                                                      |
+| Time Zone                                           | Africa/Addis_Ababa | The sending hours and the day of the cap                                                                                          |
+| Batch per Run                                       | 500                | People read per campaign per run: one page of one woreda (1 to 500, R6's page limit)                                              |
+| Scheduler Interval                                  | 5 minutes          | The job runs every minute and acts once per interval                                                                              |
+| Upstream Timeout                                    | 20 seconds         | For both people sources                                                                                                           |
+| Registration Event Token                            | none               | See "Registration events". Empty: every event is refused                                                                          |
+| Always-on Campaign for Farmers, Staff, Participants | none               | Where a registration event adds the person                                                                                        |
 
 **Service account.** Both people sources take one Keycloak service account (client
 credentials): **Token URL**, **Client ID** and **Client Secret** (a Password field). The app
@@ -156,6 +156,36 @@ cap, like a wave. While it waits, the phone is kept on the Campaign Recipient ro
 field no role can read). The next scheduler run inside the sending hours queues it, before
 any woreda page, and clears the phone. A Cancelled or Completed campaign's held phones are
 cleared too.
+
+## SMS for other services
+
+`POST /api/v1/messages/sms` sends one SMS for another OAN service, for example the consent
+manager sending a one-time code. It answers in the OAN Messaging API contract (the 202 and
+200 bodies carry `id`, `idempotency_key`, `channel`, `status`, `source_reference`,
+`created_at` and `expires_at`; errors carry `code` and `errors`), so a caller that uses the
+OAN Messaging client only needs this app's URL and credential.
+
+- **Caller**: a Frappe user whose role can Create `OAN SMS Request` (granted in the Role
+  Permissions Manager; no role name is built into the app), with an API key and secret
+  generated on it. The call sends `Authorization: token <api_key>:<api_secret>`
+  and an `Idempotency-Key` header (8 to 128 characters of letters, digits and `. _ : -`). The
+  path is limited per IP at the gateway (tier `messages-sms`).
+- **Body**: `recipient` (an Ethiopian mobile number), `text` (one SMS part), `source_reference`,
+  `purpose` (only `otp`) and `expires_at` (with a time zone, in the future). Nothing else is
+  accepted.
+- **Sending**: at once, through `oan_messaging_service.sms_hook.send_sms`, so the 8028 gateway
+  must be enabled and the number allowed in OAN Messaging Settings on this site. 202 means
+  8028 queued it, not that the handset has it.
+- **Once only**: OAN SMS Request keeps the key, a keyed hash of the body, the masked number
+  and the outcome. The text and the number are not stored. The same key and body again
+  answers 200 with the first message and sends nothing; the same key with another body
+  answers 409. A send 8028 did not accept answers 503, and so does every retry of that key:
+  8028 may already hold the message, so the caller asks for a new code with a new key. Keys
+  are forgotten after 30 days (hourly job).
+
+To give a service access, create the user in the desk, give it a role that can Create `OAN SMS Request`, use
+"Generate Keys" on the user, and hand over `<api_key>:<api_secret>` once. To rotate, generate
+new keys on the same user. To stop a service, disable the user.
 
 ## Statistics and usage
 

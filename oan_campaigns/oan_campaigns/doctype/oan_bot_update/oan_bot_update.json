@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "autoname": "field:update_id",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "update_id",
+  "contact_ref",
+  "body",
+  "attempts",
+  "processed",
+  "received_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "update_id",
+   "fieldtype": "Data",
+   "label": "Update ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "contact_ref",
+   "fieldtype": "Data",
+   "label": "Contact Ref",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "body",
+   "fieldtype": "Password",
+   "label": "Body"
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "Attempts",
+   "default": "0"
+  },
+  {
+   "fieldname": "processed",
+   "fieldtype": "Check",
+   "label": "Processed",
+   "default": "0",
+   "search_index": 1
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Received At",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OAN Campaigns",
+ "name": "OAN Bot Update",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
