@@ -14,6 +14,10 @@ required_apps = ["oan_auth_service", "oan_messaging_service"]
 # The portal's REST API (/api/v1/campaigns...), declared with oan_auth_service's router.
 before_request = ["oan_campaigns.rest.router.ensure_routes_registered"]
 
+# Roles and machine service users, idempotently ensured on install and every migrate.
+after_install = "oan_campaigns.setup.after_install"
+after_migrate = "oan_campaigns.setup.after_migrate"
+
 # Roles are synced on install and migrate via fixtures.
 fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer"]]]}
