@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import itertools
 import json
+import logging
 import os
 import ssl
 import threading
@@ -38,8 +39,12 @@ SENT: list[dict] = []
 IDS = itertools.count(500001)
 
 
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+_LOG = logging.getLogger("fake-8028")
+
+
 def log(*parts: object) -> None:
-	print("fake-8028", *parts, flush=True)
+	_LOG.info("fake-8028 %s", " ".join(str(p) for p in parts))
 
 
 def _s3_put_json(entry: dict) -> None:

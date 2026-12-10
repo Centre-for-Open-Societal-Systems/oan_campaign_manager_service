@@ -1074,7 +1074,6 @@ spec:
 {{- end }}
       paths:
       - /v1/messages/sms
-      - /api/v1/messages/sms
       methods:
       - POST
     plugins:

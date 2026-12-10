@@ -55,17 +55,16 @@ def after_migrate() -> None:
 	ensure_consent_manager_user()
 
 
-def generate_consent_manager_keys() -> None:
-	"""Print the Frappe token for the Consent Manager user. Only creates a key pair if there is none."""
+def generate_consent_manager_keys() -> str:
+	"""Return the Frappe token for the Consent Manager user. Only creates a key pair if there is none."""
 	user = frappe.get_doc("User", CONSENT_MANAGER_EMAIL)
 	if user.api_key:
-		print(f"{CONSENT_MANAGER_EMAIL} already has an API key; not generating another.")
-		print("To rotate it, call frappe.core.doctype.user.user.generate_keys deliberately.")
-		return
+		frappe.logger("oan_campaigns").info(f"{CONSENT_MANAGER_EMAIL} already has an API key; not rotating.")
+		return ""
 	from frappe.core.doctype.user.user import generate_keys
 
 	generate_keys(CONSENT_MANAGER_EMAIL)
 	frappe.db.commit()  # nosemgrep: frappe-semgrep-rules.rules.frappe-manual-commit
 	user.reload()
 	secret = user.get_password("api_secret")
-	print(f"token {user.api_key}:{secret}")
+	return f"token {user.api_key}:{secret}"
