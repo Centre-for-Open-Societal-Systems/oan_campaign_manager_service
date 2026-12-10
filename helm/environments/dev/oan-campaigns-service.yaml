@@ -47,3 +47,14 @@ frappe:
     createSite:
       # Fill in: the site name (the public host of the API).
       siteName: campaigns-service.development.oanstaging.com
+
+fake8028:
+  enabled: true
+  s3:
+    bucket: a2c-webhook
+    prefix: fake-8028/
+    endpoint: ""
+    region: ap-south-1
+    existingSecret: fake-8028-s3
+    accessKeyKey: access-key
+    secretKeyKey: secret-key

@@ -61,6 +61,17 @@ spec:
         args:
         - |
           set -euo pipefail
+          {{- if .Values.fake8028.enabled }}
+          export OAN_MESSAGING_SETTINGS=$(python3 -c '
+          import json, os
+          d = json.loads(os.environ.get("OAN_MESSAGING_SETTINGS") or "{}")
+          d["enabled"] = 1
+          d["base_url"] = "https://fake-8028.{{ .Release.Namespace }}.svc.cluster.local:3400/sms-api/v1"
+          d["client_cert"] = open("/fake-8028-certs/client.crt").read()
+          d["ca_cert"] = open("/fake-8028-certs/ca.crt").read()
+          print(json.dumps(d))
+          ')
+          {{- end }}
           until bench --site "$SITE_NAME" list-apps 2>/dev/null | grep -q '^oan_campaigns'; do
             echo "waiting for site $SITE_NAME"; sleep 10
           done
@@ -99,7 +110,28 @@ spec:
               optional: true
         {{- end }}
         {{- end }}
+        {{- if .Values.fake8028.enabled }}
+        - name: OAN_MESSAGING_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.fake8028.secretName }}
+              key: client_secret
+        - name: OAN_MESSAGING_CLIENT_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.fake8028.secretName }}
+              key: client.key
         {{- if $messagingSecret.name }}
+        {{- range $env, $key := dict "OAN_MESSAGING_CALLBACK_SECRET" "callback_secret" "OAN_MESSAGING_TELEGRAM_BOT_TOKEN" "telegram_bot_token" }}
+        - name: {{ $env }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ $messagingSecret.name }}
+              key: {{ $key }}
+              optional: true
+        {{- end }}
+        {{- end }}
+        {{- else if $messagingSecret.name }}
         {{- range $env, $key := dict "OAN_MESSAGING_CLIENT_SECRET" "client_secret" "OAN_MESSAGING_CLIENT_KEY" "client_key" "OAN_MESSAGING_CALLBACK_SECRET" "callback_secret" "OAN_MESSAGING_TELEGRAM_BOT_TOKEN" "telegram_bot_token" }}
         - name: {{ $env }}
           valueFrom:
@@ -110,12 +142,22 @@ spec:
         {{- end }}
         {{- end }}
         volumeMounts:
+        {{- if .Values.fake8028.enabled }}
+        - name: fake-8028-certs
+          mountPath: /fake-8028-certs
+          readOnly: true
+        {{- end }}
         - name: sites-dir
           mountPath: /home/frappe/frappe-bench/sites
           {{- if .Values.frappe.persistence.worker.subPath }}
           subPath: {{ .Values.frappe.persistence.worker.subPath | quote }}
           {{- end }}
       volumes:
+      {{- if .Values.fake8028.enabled }}
+      - name: fake-8028-certs
+        secret:
+          secretName: {{ .Values.fake8028.secretName }}
+      {{- end }}
       - name: sites-dir
         persistentVolumeClaim:
           claimName: {{ default $fullname .Values.frappe.persistence.worker.existingClaim }}
