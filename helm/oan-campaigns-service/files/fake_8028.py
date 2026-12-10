@@ -196,7 +196,8 @@ class TestHandler(Handler):
 
 
 def main() -> None:
-	port = int(os.environ.get("FAKE_8028_PORT", "3400"))
+	raw_port = os.environ.get("FAKE_8028_PORT", "3400")
+	port = int(raw_port) if raw_port.isdigit() else 3400
 	test_port = int(os.environ.get("FAKE_8028_TEST_PORT", "8302"))
 	srv = ThreadingHTTPServer(("0.0.0.0", port), GatewayHandler)
 	ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

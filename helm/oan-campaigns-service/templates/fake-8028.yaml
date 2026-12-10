@@ -65,6 +65,7 @@ spec:
       labels:
         app: fake-8028
     spec:
+      enableServiceLinks: false
       containers:
       - name: fake-8028
         image: "{{ required "frappe.image.repository is required" .Values.frappe.image.repository }}:{{ required "frappe.image.tag is required" .Values.frappe.image.tag }}"
