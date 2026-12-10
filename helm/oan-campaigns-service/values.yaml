@@ -78,6 +78,21 @@ messagingSettings:
 messagingSecret:
   name: oan-campaigns-messaging
 
+# Optional in-cluster dummy 8028 mTLS gateway (for dev/staging testing without real 8028).
+# When enabled, creates Secret/Deployment/Service `fake-8028` and wires OAN Messaging Settings
+# to `https://fake-8028.<namespace>.svc.cluster.local:3400/sms-api/v1`.
+fake8028:
+  enabled: false
+  secretName: fake-8028
+  s3:
+    bucket: ""
+    prefix: "fake-8028/"
+    endpoint: ""
+    region: "us-east-1"
+    existingSecret: ""
+    accessKeyKey: "access-key"
+    secretKeyKey: "secret-key"
+
 siteSettingsJob:
   backoffLimit: 3
   ttlSecondsAfterFinished: 86400
