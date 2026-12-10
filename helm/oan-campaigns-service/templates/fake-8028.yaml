@@ -1,0 +1,140 @@
+{{- if .Values.fake8028.enabled }}
+{{- $ns := .Release.Namespace }}
+{{- $secretName := .Values.fake8028.secretName }}
+{{- $existing := lookup "v1" "Secret" $ns $secretName }}
+{{- $caCrt := "" }}
+{{- $srvCrt := "" }}
+{{- $srvKey := "" }}
+{{- $cliCrt := "" }}
+{{- $cliKey := "" }}
+{{- $clientSecret := randAlphaNum 24 }}
+{{- if and $existing $existing.data (hasKey $existing.data "ca.crt") (hasKey $existing.data "fake-8028.crt") (hasKey $existing.data "client.crt") (hasKey $existing.data "client_secret") }}
+  {{- $caCrt = index $existing.data "ca.crt" | b64dec }}
+  {{- $srvCrt = index $existing.data "fake-8028.crt" | b64dec }}
+  {{- $srvKey = index $existing.data "fake-8028.key" | b64dec }}
+  {{- $cliCrt = index $existing.data "client.crt" | b64dec }}
+  {{- $cliKey = index $existing.data "client.key" | b64dec }}
+  {{- $clientSecret = index $existing.data "client_secret" | b64dec }}
+{{- else }}
+  {{- $ca := genCA "fake-8028-ca" 3650 }}
+  {{- $dns := list "fake-8028" (printf "fake-8028.%s" $ns) (printf "fake-8028.%s.svc" $ns) (printf "fake-8028.%s.svc.cluster.local" $ns) }}
+  {{- $srv := genSignedCert (printf "fake-8028.%s.svc.cluster.local" $ns) nil $dns 3650 $ca }}
+  {{- $cli := genSignedCert "oan-campaigns-fake-8028-client" nil nil 3650 $ca }}
+  {{- $caCrt = $ca.Cert }}
+  {{- $srvCrt = $srv.Cert }}
+  {{- $srvKey = $srv.Key }}
+  {{- $cliCrt = $cli.Cert }}
+  {{- $cliKey = $cli.Key }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+stringData:
+  ca.crt: {{ $caCrt | quote }}
+  fake-8028.crt: {{ $srvCrt | quote }}
+  fake-8028.key: {{ $srvKey | quote }}
+  client.crt: {{ $cliCrt | quote }}
+  client.key: {{ $cliKey | quote }}
+  client_secret: {{ $clientSecret | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fake-8028-tool
+data:
+  fake_8028.py: |
+{{ .Files.Get "files/fake_8028.py" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fake-8028
+  labels:
+    app: fake-8028
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fake-8028
+  template:
+    metadata:
+      labels:
+        app: fake-8028
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: fake-8028
+        image: "{{ required "frappe.image.repository is required" .Values.frappe.image.repository }}:{{ required "frappe.image.tag is required" .Values.frappe.image.tag }}"
+        imagePullPolicy: {{ .Values.frappe.image.pullPolicy }}
+        command: ["python3", "/tools/fake_8028.py"]
+        env:
+        - name: FAKE_8028_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ $secretName }}
+              key: client_secret
+        {{- if .Values.fake8028.s3.bucket }}
+        - name: FAKE_8028_S3_BUCKET
+          value: {{ .Values.fake8028.s3.bucket | quote }}
+        - name: FAKE_8028_S3_PREFIX
+          value: {{ .Values.fake8028.s3.prefix | quote }}
+        - name: FAKE_8028_S3_ENDPOINT
+          value: {{ .Values.fake8028.s3.endpoint | quote }}
+        - name: FAKE_8028_S3_REGION
+          value: {{ .Values.fake8028.s3.region | quote }}
+        {{- if .Values.fake8028.s3.existingSecret }}
+        - name: FAKE_8028_S3_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.fake8028.s3.existingSecret | quote }}
+              key: {{ .Values.fake8028.s3.accessKeyKey | quote }}
+              optional: true
+        - name: FAKE_8028_S3_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.fake8028.s3.existingSecret | quote }}
+              key: {{ .Values.fake8028.s3.secretKeyKey | quote }}
+              optional: true
+        {{- end }}
+        {{- end }}
+        ports:
+        - containerPort: 3400
+        - containerPort: 8302
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        volumeMounts:
+        - name: tool
+          mountPath: /tools
+          readOnly: true
+        - name: certs
+          mountPath: /certs
+          readOnly: true
+      volumes:
+      - name: tool
+        configMap:
+          name: fake-8028-tool
+      - name: certs
+        secret:
+          secretName: {{ $secretName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fake-8028
+spec:
+  selector:
+    app: fake-8028
+  ports:
+  - name: https
+    port: 3400
+    targetPort: 3400
+  - name: test
+    port: 8302
+    targetPort: 8302
+{{- end }}

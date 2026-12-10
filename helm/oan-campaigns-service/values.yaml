@@ -10,6 +10,8 @@
 # Secrets the chart generates once and keeps across upgrades (templates/secrets.yaml):
 # - oan-campaigns-admin (key `password`): Frappe Administrator password
 # - oan-campaigns-jwt (key `jwt_v1.pem`): RSA private key that signs access tokens
+# - oan-campaigns-consent-manager-credential (key `authorization`): `token <api_key>:<api_secret>`
+#   of the Consent Manager API user (frappe.apiCredential sets it on consent-manager@oan.internal)
 # Secrets created outside Git, in the release namespace (docs/operations/deploy.md):
 # - oan-frappe-common-db (key `password`): the database root password the create-site job uses
 # - oan-campaigns-secrets (keys `keycloak_client_secret`, `master_data_token`, `event_token`),
@@ -25,6 +27,11 @@ secrets:
   jwt:
     create: true
     name: oan-campaigns-jwt
+  # Token of the Consent Manager API user (created by oan_campaigns install and migrate).
+  # frappe.apiCredential below sets it on that user so Consent Management can call POST /v1/messages/sms.
+  consentManager:
+    create: true
+    name: oan-campaigns-consent-manager-credential
 
 global:
   # Domain of the environment; hosts in the settings below are built from it (tpl).
@@ -71,6 +78,21 @@ messagingSettings:
 messagingSecret:
   name: oan-campaigns-messaging
 
+# Optional in-cluster dummy 8028 mTLS gateway (for dev/staging testing without real 8028).
+# When enabled, creates Secret/Deployment/Service `fake-8028` and wires OAN Messaging Settings
+# to `https://fake-8028.<namespace>.svc.cluster.local:3400/sms-api/v1`.
+fake8028:
+  enabled: false
+  secretName: fake-8028
+  s3:
+    bucket: ""
+    prefix: "fake-8028/"
+    endpoint: ""
+    region: "us-east-1"
+    existingSecret: ""
+    accessKeyKey: "access-key"
+    secretKeyKey: "secret-key"
+
 siteSettingsJob:
   backoffLimit: 3
   ttlSecondsAfterFinished: 86400
@@ -78,6 +100,12 @@ siteSettingsJob:
   attempts: 20
 
 frappe:
+  apiCredential:
+    enabled: true
+    users:
+      - user: consent-manager@oan.internal
+        secretName: oan-campaigns-consent-manager-credential
+
   image:
     # Set per environment.
     repository: ""
