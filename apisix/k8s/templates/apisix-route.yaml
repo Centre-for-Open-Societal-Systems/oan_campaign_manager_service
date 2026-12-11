@@ -957,6 +957,7 @@ spec:
       - /v1/campaigns/:name/cancel
       - /v1/campaigns/:name/duplicate
       - /v1/campaigns/:name/pause
+      - /v1/campaigns/:name/recount
       - /v1/campaigns/:name/reject
       - /v1/campaigns/:name/resume
       - /v1/campaigns/:name/submit
