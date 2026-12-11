@@ -167,6 +167,25 @@ class _Client:
 				self.tokens.drop()  # revoked or expired early: one fresh token, then give up
 				continue
 			break
+		return self._json_body(response)
+
+	def _get(self, params: dict, path: str | None = None) -> dict:
+		for attempt in (1, 2):
+			headers = {"Accept": "application/json", "Authorization": f"Bearer {self.tokens.token()}"}
+			try:
+				response = requests.get(
+					self.base_url + (path or self.path), params=params, headers=headers, timeout=self.timeout
+				)
+			except requests.RequestException:
+				raise UpstreamError("unreachable") from None
+			if response.status_code == 401 and attempt == 1:
+				self.tokens.drop()  # revoked or expired early: one fresh token, then give up
+				continue
+			break
+		return self._json_body(response)
+
+	@staticmethod
+	def _json_body(response) -> dict:
 		if response.status_code != 200:
 			raise UpstreamError(f"http_{response.status_code}")
 		try:
