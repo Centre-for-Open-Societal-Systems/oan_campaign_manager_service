@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from oan_campaigns import areas, messages
+from oan_campaigns import areas, clients, messages
 
 MANAGER, APPROVER = "Campaign Manager", "Campaign Approver"
 
@@ -124,6 +124,8 @@ class OANCampaign(Document):
 		if self.status not in EDITABLE:
 			frappe.throw(_("Only a Draft or a Rejected campaign can be submitted."))
 		messages.check_ready(self)
+		areas.check_plan(self)
+		clients.check_audience_ready(self.audience)
 		self._move(
 			"Submitted",
 			EDITABLE,
@@ -140,6 +142,9 @@ class OANCampaign(Document):
 		self.reload()
 		if frappe.session.user == self.maker:
 			frappe.throw(_("The maker and the approver must be different people."), frappe.PermissionError)
+		# Credentials can be removed or rotated between submission and approval; re-check so
+		# approval never hands the scheduler a campaign that cannot fetch anyone.
+		clients.check_audience_ready(self.audience)
 		return self._move(
 			"Approved", ("Submitted",), [APPROVER], approver=frappe.session.user, approved_on=now_datetime()
 		)
