@@ -439,6 +439,15 @@ def default_order(codes) -> list[str]:
 	return sorted(codes, key=lambda c: (info[c][1] or "", info[c][0] or "", c))
 
 
+def check_plan(doc) -> None:
+	"""Raise if the campaign's area picks resolve to no target area: it would sit in
+	Running forever, queuing nothing and never completing. Submission and approval call
+	this so an empty plan is rejected up front instead of discovered only in the
+	scheduler (``waves.run`` just returns ``no_woredas`` and logs nothing)."""
+	if not chosen_areas(doc):
+		frappe.throw(_("Pick at least one Zone or Woreda the message will reach."))
+
+
 def expand_plan(doc) -> None:
 	"""Make the campaign's Campaign Target Area rows match its picks.
 

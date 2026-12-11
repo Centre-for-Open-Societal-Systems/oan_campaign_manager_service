@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 
 import frappe
 import requests
+from frappe import _
 
 SETTINGS = "OAN Campaigns Settings"
 # A token is refreshed this many seconds before it expires.
@@ -378,6 +379,14 @@ class StaffClient(_RegisterSearchClient):
 	reference_prefix = "DA:"
 
 
+def _fallback_base_url(audience: str, settings) -> str:
+	if audience == "Farmers":
+		return (settings.beneficiary_base_url or "").strip()
+	if audience == "Staff":
+		return (settings.da_base_url or "").strip()
+	return ""
+
+
 def people_client(audience: str):
 	"""The client for a campaign's audience, from ``Campaign Audience`` (with Settings fallback)."""
 	settings = frappe.get_cached_doc(SETTINGS)
@@ -392,12 +401,7 @@ def people_client(audience: str):
 		cfg = frappe.get_cached_doc("Campaign Audience", audience)
 		if not cfg.enabled or not (cfg.register_id or "").strip():
 			raise UpstreamError("no_source_for_audience")
-		base_url = (cfg.base_url or "").strip()
-		if not base_url:
-			if audience == "Farmers":
-				base_url = (settings.beneficiary_base_url or "").strip()
-			elif audience == "Staff":
-				base_url = (settings.da_base_url or "").strip()
+		base_url = (cfg.base_url or "").strip() or _fallback_base_url(audience, settings)
 		return RegisterClient(
 			base_url,
 			tokens,
@@ -413,6 +417,29 @@ def people_client(audience: str):
 	if audience == "Staff":
 		return StaffClient(settings.da_base_url, tokens, timeout)
 	raise UpstreamError("no_source_for_audience")
+
+
+def check_audience_ready(audience: str) -> None:
+	"""Raise if a campaign with this audience could never fetch a single person: the
+	service account is not configured, or the audience has no registry URL. Submission
+	and approval call this, so a misconfigured campaign is rejected up front instead of
+	sitting in Running and silently queuing nothing (or failing deep in the scheduler)."""
+	settings = frappe.get_cached_doc(SETTINGS)
+	if not (settings.keycloak_token_url and settings.keycloak_client_id):
+		frappe.throw(_("Keycloak Token URL and Client ID are not set in OAN Campaigns Settings."))
+	if not settings.get_password("keycloak_client_secret", raise_exception=False):
+		frappe.throw(_("Keycloak Client Secret is not set in OAN Campaigns Settings."))
+	if frappe.db.exists("Campaign Audience", audience):
+		cfg = frappe.get_cached_doc("Campaign Audience", audience)
+		if not cfg.enabled or not (cfg.register_id or "").strip():
+			frappe.throw(_("The {0} audience has no source configured.").format(audience))
+		base_url = (cfg.base_url or "").strip() or _fallback_base_url(audience, settings)
+	elif audience in ("Farmers", "Staff"):
+		base_url = _fallback_base_url(audience, settings)
+	else:
+		frappe.throw(_("Unknown audience: {0}").format(audience))
+	if not base_url:
+		frappe.throw(_("No registry URL is set for the {0} audience.").format(audience))
 
 
 class BotServicesClient(_Client):
