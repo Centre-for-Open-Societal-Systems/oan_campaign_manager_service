@@ -180,6 +180,21 @@ class OANCampaign(Document):
 		areas.set_order(self.name, [str(c) for c in codes or []])
 
 	@frappe.whitelist()
+	def recount_people(self):
+		"""Count each target area's people again (the people sources keep changing while a
+		campaign waits for approval). Manager or Approver, until the campaign is approved."""
+		roles = [MANAGER, APPROVER]
+		if not set(roles) & set(frappe.get_roles()):
+			frappe.throw(
+				_("You need the role {0} to do this.").format(" {0} ".format(_("or")).join(roles)),
+				frappe.PermissionError,
+			)
+		self.reload()
+		if self.status not in (*EDITABLE, "Submitted"):
+			frappe.throw(_("A campaign that is {0} cannot be recounted.").format(_(self.status)))
+		areas.recount_people(self.name)
+
+	@frappe.whitelist()
 	def duplicate(self):
 		"""A new Draft with this campaign's message and settings."""
 		if MANAGER not in frappe.get_roles():
