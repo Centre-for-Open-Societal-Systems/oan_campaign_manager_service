@@ -547,6 +547,14 @@ def _chain(codes) -> dict[str, tuple[str | None, str | None]]:
 # ------------------------------------------------------------------ estimated people
 
 
+def recount_people(campaign: str) -> None:
+	"""Clear each target area's estimate and count again in the background."""
+	frappe.db.set_value(TARGET_ROW, {"campaign": campaign}, "estimated_people", 0, update_modified=False)
+	frappe.enqueue(
+		"oan_campaigns.areas.estimate_people", queue="long", campaign=campaign, enqueue_after_commit=True
+	)
+
+
 def estimate_people(campaign: str) -> None:
 	"""Background job: count each target area's people by reading its pages (the people sources
 	have no count route), for rows not estimated yet."""
