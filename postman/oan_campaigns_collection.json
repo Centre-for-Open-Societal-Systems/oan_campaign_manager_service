@@ -215,6 +215,20 @@
           }
         },
         {
+          "name": "Recount people",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/campaigns/{{campaign}}/recount",
+            "description": "Counts the people of each area again in the background; the estimates update when the job finishes. Draft, Rejected or Submitted campaigns only."
+          }
+        },
+        {
           "name": "Pause",
           "request": {
             "method": "POST",

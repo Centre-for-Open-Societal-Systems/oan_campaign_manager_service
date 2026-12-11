@@ -560,6 +560,61 @@ paths:
       x-gateway-tier: campaigns-write
       security:
       - BearerAuth: []
+  /api/v1/campaigns/{name}/recount:
+    post:
+      tags:
+      - Campaigns
+      summary: Recount people
+      description: Counts the people of each area again in the background; the estimates update when the
+        job finishes. Draft, Rejected or Submitted campaigns only.
+      operationId: post_api_v1_campaigns_name_recount
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Name identifier
+      x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.endpoint
+      x-gateway-tier: campaigns-write
+      security:
+      - BearerAuth: []
   /api/v1/campaigns/{name}/pause:
     post:
       tags:
