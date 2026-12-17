@@ -250,6 +250,7 @@ def queue_row(doc, row, text: dict, now: datetime | None, phone: str | None = No
 		reference_name=row.name,
 		event="campaign",
 		language=LANGUAGE_CODES[lang],
+		queue="long",  # a wave is bulk: its sweep can outlast the short queue's job timeout
 	)
 	if message:
 		row.db_set(
