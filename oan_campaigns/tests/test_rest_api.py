@@ -30,7 +30,7 @@ BOT = "https://bot.example.invalid/start"
 @contextmanager
 def keep_transaction():
 	"""An error envelope rolls the request back; inside a test that would drop the test's own rows."""
-	with mock.patch.object(type(frappe.db), "rollback"):
+	with mock.patch.object(type(frappe.local.db), "rollback"):
 		yield
 
 

@@ -39,6 +39,25 @@ def ensure_areas():
 	return W1
 
 
+def configure_sources():
+	"""The service account and registry URLs a campaign needs to be submitted (a campaign that
+	could never fetch a person is refused). Test values only."""
+	user = frappe.session.user
+	frappe.set_user("Administrator")
+	settings = frappe.get_single("OAN Campaigns Settings")
+	settings.update(
+		{
+			"keycloak_token_url": "https://keycloak.example.invalid/token",
+			"keycloak_client_id": "oan-campaigns-test",
+			"keycloak_client_secret": "test-secret-not-real",
+			"beneficiary_base_url": "https://farmers.example.invalid",
+			"da_base_url": "https://da.example.invalid",
+		}
+	)
+	settings.save(ignore_permissions=True)
+	frappe.set_user(user)
+
+
 def make_user(email, role):
 	if not frappe.db.exists("User", email):
 		frappe.get_doc(
@@ -70,6 +89,8 @@ class CampaignTestBase(unittest.TestCase):
 		patcher = mock.patch.object(frappe, "enqueue")  # the people estimate runs in the background
 		patcher.start()
 		self.addCleanup(patcher.stop)
+		self.addCleanup(frappe.clear_cache, doctype="OAN Campaigns Settings")
+		configure_sources()
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
