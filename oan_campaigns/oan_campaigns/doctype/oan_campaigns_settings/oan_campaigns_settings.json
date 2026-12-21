@@ -39,6 +39,9 @@
   "participants_event_campaign",
   "sec_telegram_bot",
   "telegram_webhook_secret",
+  "register_telegram_webhook",
+  "telegram_webhook_url",
+  "telegram_webhook_status",
   "bot_contact_ref_key",
   "bot_broadcast_token",
   "col_telegram_bot",
@@ -266,7 +269,26 @@
    "fieldname": "telegram_webhook_secret",
    "fieldtype": "Password",
    "label": "Telegram Webhook Secret",
-   "description": "Checked against X-Telegram-Bot-Api-Secret-Token on /api/v1/telegram/webhook"
+   "description": "Checked against X-Telegram-Bot-Api-Secret-Token on /api/v1/telegram/webhook. Generated on migrate when empty"
+  },
+  {
+   "fieldname": "register_telegram_webhook",
+   "fieldtype": "Check",
+   "label": "Register Telegram Webhook",
+   "description": "On save (and when the bot token changes), set this site as the bot's webhook with the secret above. A bot has one webhook: this replaces any other"
+  },
+  {
+   "fieldname": "telegram_webhook_url",
+   "fieldtype": "Data",
+   "label": "Telegram Webhook URL",
+   "depends_on": "register_telegram_webhook",
+   "description": "Empty: this site's URL + /v1/telegram/webhook"
+  },
+  {
+   "fieldname": "telegram_webhook_status",
+   "fieldtype": "Small Text",
+   "label": "Telegram Webhook Status",
+   "read_only": 1
   },
   {
    "fieldname": "bot_contact_ref_key",
