@@ -37,7 +37,6 @@ PLAIN = (
 	"master_data_url",
 	"master_data_api",
 	"area_code_format",
-	"bot_services_url",
 	"bot_link",
 	"daily_cap",
 	"sending_from",
@@ -64,7 +63,6 @@ class UpdateSettings(Body):
 	master_data_api: Literal["Public catalogue", "Geo API"] | None = None
 	master_data_token: str | None = Field(None, max_length=2000)
 	area_code_format: Literal["Bare P-code", "Level-prefixed unit id"] | None = None
-	bot_services_url: Text | None = Url
 	bot_link: Text | None = Url
 	daily_cap: int | None = Field(None, ge=1)
 	sending_from: dt.time | None = None

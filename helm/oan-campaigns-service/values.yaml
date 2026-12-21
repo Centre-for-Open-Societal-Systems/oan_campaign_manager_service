@@ -59,7 +59,6 @@ campaignsSettings:
   keycloak_token_url: "https://keycloak.{{ .Values.global.baseDomain }}/realms/staff/protocol/openid-connect/token"
   keycloak_client_id: ""
   master_data_url: ""
-  bot_services_url: ""
   bot_link: ""
   time_zone: Africa/Addis_Ababa
 

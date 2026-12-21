@@ -8,6 +8,7 @@
   "contact_ref",
   "da_ref",
   "role",
+  "woreda_code",
   "linked_at"
  ],
  "fields": [
@@ -29,6 +30,13 @@
    "fieldtype": "Data",
    "label": "Role",
    "reqd": 1
+  },
+  {
+   "fieldname": "woreda_code",
+   "fieldtype": "Data",
+   "label": "Woreda Code",
+   "description": "The staff member's woreda when they linked; the Linked count of staff campaigns is by it",
+   "index": 1
   },
   {
    "fieldname": "linked_at",

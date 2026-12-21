@@ -2,7 +2,7 @@
 usage, CSV export, who may see what, and the QR code.
 
 Outbox rows are written straight into the connector's OAN Message table (no sending).
-Bot Services is a fake. QR images are decoded with zxing-cpp. Test data only:
+QR images are decoded with zxing-cpp. Test data only:
 +251900000xxx, example.invalid, area codes starting with XT.
 """
 
@@ -204,55 +204,68 @@ class TestFilters(StatisticsTestBase):
 
 
 class TestLinked(StatisticsTestBase):
-	def setUp(self):
-		super().setUp()
-		frappe.db.set_single_value(
-			"OAN Campaigns Settings", "bot_services_url", "https://bot.example.invalid"
-		)
-		self.addCleanup(frappe.clear_cache, doctype="OAN Campaigns Settings")
-		frappe.clear_cache(doctype="OAN Campaigns Settings")
-		self.bot = mock.Mock()
-		self.bot.counts.return_value = {
-			W1: {"farmer_links": 7, "staff_links": 2},
-			W2: {"farmer_links": 3, "staff_links": 0},
-		}
-		patcher = mock.patch.object(clients, "bot_services_client", return_value=self.bot)
-		patcher.start()
-		self.addCleanup(patcher.stop)
+	START = datetime(2026, 11, 20, 8, 0)
 
-	def test_invitation_gets_linked_counts_since_its_start(self):
-		name = self.campaign(start_time=datetime(2026, 11, 20, 8, 0))
+	def farmer_link(self, woreda, *, state="active", linked_at=datetime(2026, 11, 21, 9, 0)):
+		n = next(_seq)
+		frappe.get_doc(
+			{
+				"doctype": "OAN Bot Subscription",
+				"contact_ref": f"xt-farmer-{n}",
+				"chat_id": str(n),
+				"farmer_id": f"XT-F{n}",
+				"state": state,
+				"woreda_code": woreda,
+				"linked_at": linked_at,
+			}
+		).insert(ignore_permissions=True)
+
+	def staff_link(self, woreda, *, linked_at=datetime(2026, 11, 21, 9, 0)):
+		n = next(_seq)
+		frappe.get_doc(
+			{
+				"doctype": "OAN Bot Staff Link",
+				"contact_ref": f"xt-staff-{n}",
+				"da_ref": f"DA:XT{n}",
+				"role": "da",
+				"woreda_code": woreda,
+				"linked_at": linked_at,
+			}
+		).insert(ignore_permissions=True)
+
+	def test_invitation_counts_active_farmer_links_since_its_start(self):
+		self.farmer_link(W1)
+		self.farmer_link(W1)
+		self.farmer_link(W1, state="stopped")
+		self.farmer_link(W1, linked_at=datetime(2026, 11, 19, 9, 0))  # before the campaign
+		self.farmer_link(W2)
+		name = self.campaign(start_time=self.START)
 		self.plan(name, W1, W2)
 		statistics.rollup_campaign(name)
-		self.bot.counts.assert_called_once_with("2026-11-20")
-		self.assertEqual((self.row(name, W1).linked, self.row(name, W2).linked), (7, 3))
+		self.assertEqual((self.row(name, W1).linked, self.row(name, W2).linked), (2, 1))
 		data = statistics.get_statistics(name)
 		self.assertTrue(data["show_linked"])
-		self.assertEqual(data["totals"]["linked"], 10)
+		self.assertEqual(data["totals"]["linked"], 3)
 
-	def test_staff_campaign_counts_staff_links(self):
-		name = self.campaign(audience="Staff", start_time=datetime(2026, 11, 20, 8, 0))
-		self.plan(name, W1)
+	def test_staff_campaign_counts_staff_links_by_woreda(self):
+		self.farmer_link(W1)  # a farmer's link is not a staff link
+		self.staff_link(W1)
+		self.staff_link(W1)
+		self.staff_link(W1, linked_at=datetime(2026, 11, 19, 9, 0))
+		name = self.campaign(audience="Staff", start_time=self.START)
+		self.plan(name, W1, W2)
 		statistics.rollup_campaign(name)
-		self.assertEqual(self.row(name, W1).linked, 2)
+		self.assertEqual((self.row(name, W1).linked, self.row(name, W2).linked), (2, 0))
 
 	def test_announcement_has_no_linked_column(self):
-		name = self.campaign(purpose="Announcement", start_time=datetime(2026, 11, 20, 8, 0))
+		self.farmer_link(W1)
+		name = self.campaign(purpose="Announcement", start_time=self.START)
 		self.plan(name, W1)
 		statistics.rollup_campaign(name)
-		self.bot.counts.assert_not_called()
 		data = statistics.get_statistics(name)
 		self.assertFalse(data["show_linked"])
 		self.assertNotIn("linked", data["columns"])
 		self.assertNotIn("linked", data["totals"])
-
-	def test_bot_services_down_keeps_the_last_counts(self):
-		name = self.campaign(start_time=datetime(2026, 11, 20, 8, 0))
-		self.plan(name, W1)
-		statistics.rollup_campaign(name)
-		self.bot.counts.side_effect = clients.UpstreamError("http_503")
-		statistics.rollup_campaign(name)
-		self.assertEqual(self.row(name, W1).linked, 7)
 
 
 class TestUsage(StatisticsTestBase):
