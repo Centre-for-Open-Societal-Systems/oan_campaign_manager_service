@@ -2984,11 +2984,6 @@ components:
           type: string
           default: null
           nullable: true
-        bot_services_url:
-          maxLength: 500
-          type: string
-          default: null
-          nullable: true
         bot_link:
           maxLength: 500
           type: string

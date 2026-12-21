@@ -51,8 +51,11 @@ def after_install() -> None:
 
 
 def after_migrate() -> None:
+	from oan_campaigns.bot.webhook import ensure_secret
+
 	ensure_roles()
 	ensure_consent_manager_user()
+	ensure_secret()
 
 
 def generate_consent_manager_keys() -> str:

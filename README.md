@@ -209,10 +209,10 @@ Cancelled. It reads the app's Campaign Recipient rows and the connector's outbox
 
 - **Failures by gateway code**: a table on each row with the failure code
   (`oan_failure_code`, or the `error_code` of a refusal), the provider status and the count.
-- **Linked**: Bot Services `GET /links/counts?since=<start day>`, with the service
-  account token (**Bot Services URL** in Settings). Farmer campaigns count `farmer_links`,
-  staff campaigns `staff_links`. Announcements have no Linked column. When Bot Services
-  cannot answer, the last counts stay.
+- **Linked**: the bot's own link records since the start day, by woreda: active
+  `OAN Bot Subscription` rows for farmer campaigns, `OAN Bot Staff Link` rows for staff
+  campaigns. A staff link made before the woreda was stored has none and is not counted.
+  Announcements have no Linked column.
 - Invitations from registration events whose woreda is not in the plan are counted on a
   statistics-only row (hidden flag `events_only`) that the waves never read. An event
   without a woreda is counted under `NONE`.

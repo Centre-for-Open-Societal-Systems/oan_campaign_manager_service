@@ -21,16 +21,16 @@ Every value marked **Fill in** in `helm/environments/<env>/`. Until then they ho
 `example.invalid` hosts, and the chart refuses to render without the domain, the image repository
 and the site name.
 
-| Value                                                                                                                    | What it is                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `global.baseDomain`                                                                                                      | the environment's domain                                                                                                        |
-| `frappe.image.repository`                                                                                                | the registry repository the Jenkinsfile pushes to (`ECR_REPO`)                                                                  |
-| `frappe.dbHost`                                                                                                          | the shared PostgreSQL Service                                                                                                   |
-| `frappe.persistence.worker.storageClass`                                                                                 | a ReadWriteMany class (the other OAN Frappe services use `nfs-csi`)                                                             |
-| `frappe.jobs.createSite.siteName`, `frappe.nginx.environment.frappeSiteNameHeader`, `frappe.siteConfig.values.host_name` | the site's public host                                                                                                          |
-| `campaignsSettings.*`                                                                                                    | beneficiary API, DA backend (DA Services prefix), Master Data, Bot Services, the service-account client id, the public bot link |
-| `messagingSettings.base_url`                                                                                             | 8028 SMS gateway's HTTPS address (when `messagingSettings.enabled: 1`)                                                          |
-| gateway `hosts`, `siteName`, `web.healthCheck.host`, `corsOriginRegexes`                                                 | the API's public host and the portal's origin                                                                                   |
+| Value                                                                                                                    | What it is                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `global.baseDomain`                                                                                                      | the environment's domain                                                                                          |
+| `frappe.image.repository`                                                                                                | the registry repository the Jenkinsfile pushes to (`ECR_REPO`)                                                    |
+| `frappe.dbHost`                                                                                                          | the shared PostgreSQL Service                                                                                     |
+| `frappe.persistence.worker.storageClass`                                                                                 | a ReadWriteMany class (the other OAN Frappe services use `nfs-csi`)                                               |
+| `frappe.jobs.createSite.siteName`, `frappe.nginx.environment.frappeSiteNameHeader`, `frappe.siteConfig.values.host_name` | the site's public host                                                                                            |
+| `campaignsSettings.*`                                                                                                    | beneficiary API, DA backend (DA Services prefix), Master Data, the service-account client id, the public bot link |
+| `messagingSettings.base_url`                                                                                             | 8028 SMS gateway's HTTPS address (when `messagingSettings.enabled: 1`)                                            |
+| gateway `hosts`, `siteName`, `web.healthCheck.host`, `corsOriginRegexes`                                                 | the API's public host and the portal's origin                                                                     |
 
 ### 2. Create the Secrets (once per environment, by hand, never in Git)
 
@@ -60,7 +60,6 @@ once and keeps them.
 - **8028 SMS gateway**: configure `messagingSettings.enabled: 1`, `messagingSettings.base_url`, and the 8028 credentials in `oan-campaigns-messaging` (`oan_messaging_service` sends directly to 8028).
 - **Keycloak**: a confidential client with the client-credentials grant (the service account),
   allowed to read the Farmer and DA registry search, and Master Data.
-- **Bot Services**: the app reads `GET /links/counts` for the linked counts.
 
 ### 4. Jenkins
 

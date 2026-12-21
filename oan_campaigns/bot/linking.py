@@ -92,7 +92,9 @@ def _find_staff(da_id: str) -> Subject | None:
 	if record is None or not record.phone:
 		return None
 	role = (record.display.get("position") or "").strip().lower()
-	return Subject("staff", record.reference, record.phone, {"da_ref": record.reference, "role": role})
+	return Subject(
+		"staff", record.reference, record.phone, {"da_ref": record.reference, "role": role, **record.areas}
+	)
 
 
 LOOKUPS = {"farmer": _find_farmer, "staff": _find_staff}
@@ -214,6 +216,7 @@ def _finish_staff(req, ref: str, chat_id: int, now: datetime, language: str) -> 
 		doc.contact_ref = ref
 	doc.da_ref = req.da_ref
 	doc.role = req.role
+	doc.woreda_code = req.woreda_code
 	doc.linked_at = now
 	doc.save(ignore_permissions=True)
 	role_key = texts.ROLE_KEYS.get(doc.role)

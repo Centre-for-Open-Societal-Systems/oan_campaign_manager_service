@@ -23,6 +23,11 @@ fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer"]]]}
 ]
 
+# Re-register the Telegram webhook when the bot token changes (see bot/webhook.py).
+doc_events = {
+	"OAN Messaging Settings": {"on_update": "oan_campaigns.bot.webhook.on_messaging_settings_update"}
+}
+
 # Waves: every minute the job checks the interval in OAN Campaigns Settings (default 5
 # minutes), then builds each Running campaign's queue through the connector.
 # Areas: the Region > Zone > Woreda tree is synced from Master Data every week (and on

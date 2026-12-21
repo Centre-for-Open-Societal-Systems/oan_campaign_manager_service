@@ -31,3 +31,8 @@ class OANCampaignsSettings(Document):
 			name = self.get(field)
 			if name and frappe.db.get_value("OAN Campaign", name, "audience") != audience:
 				frappe.throw(_("Campaign {0} is not for {1}.").format(name, _(audience)))
+
+	def on_update(self):
+		from oan_campaigns.bot.webhook import queue_registration
+
+		queue_registration()
