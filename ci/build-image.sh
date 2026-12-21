@@ -26,9 +26,9 @@ APPS_JSON="$(mktemp)"
 trap 'rm -f "${APPS_JSON}"' EXIT
 python3 -c 'import json, os, sys; json.dump([{"url": os.environ["AUTH_REPO"], "branch": os.environ["AUTH_BRANCH"]}, {"url": os.environ["CONNECTOR_REPO"], "branch": os.environ["CONNECTOR_BRANCH"]}, {"url": os.environ["CAMPAIGNS_REPO"], "branch": os.environ["BRANCH_NAME"]}], open(sys.argv[1], "w"))' "${APPS_JSON}"
 
-# The image build lives in oan-service-helm (image/), shared by the OAN Frappe services. Bump the ref
-# deliberately. It needs the frappe-service chart 8.0.91-oan.8 or later (webserver_host and webserver_port).
-OAN_SERVICE_HELM_REF="${OAN_SERVICE_HELM_REF:-9d331ffc37a234237d267030cee2186fd97ee892}"
+# The image build lives in oan-service-helm (image/), shared by the OAN Frappe services and maintained by us,
+# so it follows main. It needs the frappe-service chart 8.0.91-oan.8 or later (webserver_host and webserver_port).
+OAN_SERVICE_HELM_REF="${OAN_SERVICE_HELM_REF:-main}"
 rm -rf oan-service-helm
 git init -q oan-service-helm
 git -C oan-service-helm fetch -q --depth 1 https://github.com/Centre-for-Open-Societal-Systems/oan-service-helm.git "${OAN_SERVICE_HELM_REF}"
