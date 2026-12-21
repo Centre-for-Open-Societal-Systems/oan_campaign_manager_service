@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from oan_campaigns import areas, messages
+from oan_campaigns import areas, clients, messages
 
 MANAGER, APPROVER = "Campaign Manager", "Campaign Approver"
 
@@ -124,6 +124,8 @@ class OANCampaign(Document):
 		if self.status not in EDITABLE:
 			frappe.throw(_("Only a Draft or a Rejected campaign can be submitted."))
 		messages.check_ready(self)
+		areas.check_plan(self)
+		clients.check_audience_ready(self.audience)
 		self._move(
 			"Submitted",
 			EDITABLE,
@@ -140,6 +142,9 @@ class OANCampaign(Document):
 		self.reload()
 		if frappe.session.user == self.maker:
 			frappe.throw(_("The maker and the approver must be different people."), frappe.PermissionError)
+		# Credentials can be removed or rotated between submission and approval; re-check so
+		# approval never hands the scheduler a campaign that cannot fetch anyone.
+		clients.check_audience_ready(self.audience)
 		return self._move(
 			"Approved", ("Submitted",), [APPROVER], approver=frappe.session.user, approved_on=now_datetime()
 		)
@@ -178,6 +183,21 @@ class OANCampaign(Document):
 		if isinstance(codes, str):
 			codes = frappe.parse_json(codes)
 		areas.set_order(self.name, [str(c) for c in codes or []])
+
+	@frappe.whitelist()
+	def recount_people(self):
+		"""Count each target area's people again (the people sources keep changing while a
+		campaign waits for approval). Manager or Approver, until the campaign is approved."""
+		roles = [MANAGER, APPROVER]
+		if not set(roles) & set(frappe.get_roles()):
+			frappe.throw(
+				_("You need the role {0} to do this.").format(" {0} ".format(_("or")).join(roles)),
+				frappe.PermissionError,
+			)
+		self.reload()
+		if self.status not in (*EDITABLE, "Submitted"):
+			frappe.throw(_("A campaign that is {0} cannot be recounted.").format(_(self.status)))
+		areas.recount_people(self.name)
 
 	@frappe.whitelist()
 	def duplicate(self):

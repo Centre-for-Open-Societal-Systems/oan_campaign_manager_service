@@ -14,7 +14,7 @@ Counts per woreda (``Campaign Woreda``):
 * failures by gateway code (``oan_failure_code``, ``oan_provider_status``; a refusal by OAN
   counts under its ``error_code``);
 * linked (invitation campaigns only): new bot links in the woreda since the campaign
-  started, from Bot Services ``GET /links/counts``.
+  started, counted from the bot's own link records (``OAN Bot Subscription``, ``OAN Bot Staff Link``).
 
 Invitations from registration events whose woreda is not in the plan are counted on a
 statistics-only row (``events_only``), which the waves never read. An event without a
@@ -35,6 +35,7 @@ from zoneinfo import ZoneInfo
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 from frappe.utils import cint, get_datetime, get_system_timezone, getdate, now_datetime
 
 from oan_campaigns import clients
@@ -46,7 +47,7 @@ NO_AREA = "NONE"
 SENT = ("sent", "delivered")
 REFUSED_STATES = ("rejected", "conflict")
 LOG_TITLE = "OAN Campaigns statistics"
-# Rolled up from the outbox; skipped and linked come from elsewhere (waves, Bot Services).
+# Rolled up from the outbox; skipped and linked come from elsewhere (waves, the bot's link records).
 ROLLED = (
 	"targeted",
 	"no_phone",
@@ -188,38 +189,25 @@ def _events_only_row(campaign: str, code: str) -> str:
 	return row.name
 
 
-def _local_linked_counts(audience: str, since: date) -> dict[str, int] | None:
-	"""Count active links by woreda from local OAN Bot Subscription / OAN Bot Staff Link."""
-	if audience != "Farmers":
-		return None
-	rows = frappe.db.sql(
-		"""SELECT woreda_code, COUNT(*) AS n
-		FROM "tabOAN Bot Subscription"
-		WHERE state = 'active' AND woreda_code IS NOT NULL AND woreda_code != ''
-		  AND linked_at >= %s
-		GROUP BY woreda_code""",
-		(since,),
-		as_dict=True,
-	)
-	return {r.woreda_code: cint(r.n) for r in rows}
-
-
 def linked_counts(doc) -> dict[str, int] | None:
-	"""{woreda: new links} for an invitation campaign; None when it does not apply."""
+	"""{woreda: new bot links since the campaign started} for an invitation campaign, counted from
+	OAN Bot Subscription (farmers) or OAN Bot Staff Link (staff); None when it does not apply."""
 	if doc.purpose != "Invitation" or doc.audience not in ("Farmers", "Staff"):
 		return None
 	since = campaign_start(doc)
 	if not since:
 		return None
-	if not frappe.get_cached_doc(SETTINGS).bot_services_url:
-		return _local_linked_counts(doc.audience, since)
-	key = "farmer_links" if doc.audience == "Farmers" else "staff_links"
-	try:
-		counts = clients.bot_services_client().counts(since.isoformat())
-	except UpstreamError as exc:
-		frappe.log_error(title=LOG_TITLE, message=f"{doc.name} linked counts: {exc.code}")
-		return None  # the stored counts stay as they were
-	return {code: n[key] for code, n in counts.items()}
+	farmers = doc.audience == "Farmers"
+	links = frappe.qb.DocType("OAN Bot Subscription" if farmers else "OAN Bot Staff Link")
+	query = (
+		frappe.qb.from_(links)
+		.select(links.woreda_code, Count("*").as_("n"))
+		.where(links.woreda_code.isnotnull() & (links.woreda_code != "") & (links.linked_at >= since))
+		.groupby(links.woreda_code)
+	)
+	if farmers:
+		query = query.where(links.state == "active")
+	return {r.woreda_code: cint(r.n) for r in query.run(as_dict=True)}
 
 
 def campaign_start(doc) -> date | None:

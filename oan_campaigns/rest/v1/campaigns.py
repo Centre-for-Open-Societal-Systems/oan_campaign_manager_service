@@ -243,6 +243,7 @@ def _actions(doc) -> dict:
 		"can_delete": can_delete and status == "Draft" and not doc.ever_submitted,
 		"can_duplicate": can_create,
 		"can_reorder": can_write and status in EDITABLE,
+		"can_recount": can_read and status in (*EDITABLE, "Submitted"),
 	}
 
 
@@ -559,6 +560,13 @@ approve_campaign = _life_cycle(
 	"approve",
 	"Approve",
 	"Submitted to Approved. The maker cannot approve their own campaign.",
+)
+recount_campaign = _life_cycle(
+	"recount",
+	"recount_people",
+	"Recount people",
+	"Counts the people of each area again in the background; the estimates update when the job "
+	+ "finishes. Draft, Rejected or Submitted campaigns only.",
 )
 pause_campaign = _life_cycle("pause", "pause", "Pause", "Running to Paused: no new SMS are queued.")
 resume_campaign = _life_cycle("resume", "resume", "Resume", "Paused to Running.")
