@@ -27,19 +27,40 @@ if kubectl -n frappe-common get secret oan-frappe-common-db >/dev/null 2>&1; the
     --dry-run=client -o yaml | kubectl apply -f -
 fi
 
-# --atomic only once a revision has deployed: before that, a failed install would be uninstalled
-# with its volume (the site's files).
-ATOMIC=()
-if helm -n "${NS}" history "${RELEASE}" -o json 2>/dev/null | grep -q '"status":"deployed"'; then
-  ATOMIC=(--atomic)
-fi
+# Roll back by hand (not --atomic) so the failed pods' logs can be collected first. Only once a revision
+# has deployed: before that, a failed install would be uninstalled with its volume (the site's files).
+DEPLOYED="$(helm -n "${NS}" history "${RELEASE}" -o json 2>/dev/null \
+  | python3 -c 'import json, sys; r = [x["revision"] for x in json.load(sys.stdin) if x["status"] == "deployed"]; print(r[-1] if r else "")' \
+  2>/dev/null || true)"
 if ! helm upgrade --install "${RELEASE}" "${CHART_TGZ}" --namespace "${NS}" -f "${VALUES}" \
   --set frappe.image.tag="${IMMUTABLE_TAG}" \
-  ${ATOMIC[@]+"${ATOMIC[@]}"} \
   --wait --wait-for-jobs --timeout 30m; then
   echo "=== helm upgrade failed ==="
   helm -n "${NS}" history "${RELEASE}" --max 3 || true
   kubectl -n "${NS}" get jobs,pods || true
+  kubectl -n "${NS}" get events --field-selector type=Warning --sort-by=.lastTimestamp --no-headers \
+    -o custom-columns=TIME:.lastTimestamp,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message \
+    | grep -v FailedGetResourceMetric | tail -20 || true
+  for pod in $(kubectl -n "${NS}" get pods -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin).get("items", []):
+    phase = p.get("status", {}).get("phase", "")
+    statuses = p.get("status", {}).get("initContainerStatuses", []) + p.get("status", {}).get("containerStatuses", [])
+    unhealthy = phase not in ("Running", "Succeeded") or any(
+        not s.get("ready", False) and s.get("state", {}).get("terminated", {}).get("reason") != "Completed"
+        for s in statuses
+    )
+    if unhealthy:
+        print(p["metadata"]["name"])
+'); do
+    echo "=== logs of ${pod} ==="
+    kubectl -n "${NS}" logs "${pod}" --all-containers --tail=40 || true
+    kubectl -n "${NS}" logs "${pod}" --all-containers --previous --tail=40 2>/dev/null || true
+  done
+  if [ -n "${DEPLOYED}" ]; then
+    echo "=== rolling back to revision ${DEPLOYED} ==="
+    helm -n "${NS}" rollback "${RELEASE}" "${DEPLOYED}" --wait --timeout 10m || true
+  fi
   exit 1
 fi
 
