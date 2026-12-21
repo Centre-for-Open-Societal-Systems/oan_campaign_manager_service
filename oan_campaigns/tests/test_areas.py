@@ -50,6 +50,7 @@ class FakeSource:
 
 class AreasTestBase(CampaignTestBase):
 	def setUp(self):
+		super().setUp()
 		frappe.set_user("Administrator")
 		areas.sync(FakeSource(tree()))
 		patcher = mock.patch.object(frappe, "enqueue")  # the estimate job and Sync now

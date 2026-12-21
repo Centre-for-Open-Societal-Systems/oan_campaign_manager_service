@@ -23,6 +23,7 @@ _seq = iter(range(1, 10_000))
 
 class StatisticsTestBase(CampaignTestBase):
 	def setUp(self):
+		super().setUp()
 		frappe.set_user("Administrator")
 		areas.sync(FakeSource(tree()))
 		patcher = mock.patch.object(frappe, "enqueue")
@@ -30,6 +31,7 @@ class StatisticsTestBase(CampaignTestBase):
 		self.addCleanup(patcher.stop)
 
 	def campaign(self, status="Running", purpose="Invitation", audience="Farmers", **values):
+		values.setdefault("areas", [])  # the plan rows are made by `plan`
 		doc = self.new_campaign(purpose=purpose, audience=audience, **values)
 		frappe.db.set_value("OAN Campaign", doc.name, "status", status)
 		as_user("Administrator")

@@ -21,6 +21,7 @@ from oan_campaigns.tests.test_campaigns import (
 	VIEWER,
 	CampaignTestBase,
 	as_user,
+	ensure_areas,
 )
 
 BOT = "https://bot.example.invalid/start"
@@ -29,7 +30,7 @@ BOT = "https://bot.example.invalid/start"
 @contextmanager
 def keep_transaction():
 	"""An error envelope rolls the request back; inside a test that would drop the test's own rows."""
-	with mock.patch("oan_auth_service.api.utils._rollback"):
+	with mock.patch.object(type(frappe.local.db), "rollback"):
 		yield
 
 
@@ -46,6 +47,8 @@ def refused(result, code=None):
 
 
 def new_campaign(**values):
+	if "areas" not in values:
+		values["areas"] = [ensure_areas()]
 	body = {
 		"campaign_name": "API invitation",
 		"purpose": "Invitation",
@@ -64,6 +67,7 @@ class ApiTestBase(CampaignTestBase):
 		# Each request starts with a fresh response. In a test run it is shared, and an earlier
 		# file download (a CSV export) would make the error handler pass raw results through.
 		frappe.local.response = frappe._dict()
+		super().setUp()
 
 
 class TestRoutes(ApiTestBase):
