@@ -2,6 +2,7 @@
 duplicate, drafts and template approval. Test data only."""
 
 import unittest
+from unittest import mock
 
 import frappe
 
@@ -23,6 +24,38 @@ USERS = {
 EN = "Join the farmers bot: {bot_link}"
 AM = "ወደ ቦቱ ይግቡ: {bot_link}"  # Amharic sample
 LONG_AM = "ሰላም " * 38  # 152 Unicode characters: 3 parts (2 parts hold 134)
+
+
+def ensure_areas():
+	"""The XT test tree, so a campaign can pick a woreda (an empty plan is refused on submit)."""
+	from oan_campaigns import areas
+	from oan_campaigns.tests.test_areas import W1, FakeSource, tree
+
+	user = frappe.session.user
+	frappe.set_user("Administrator")
+	if not frappe.db.exists("OAN Area", W1):
+		areas.sync(FakeSource(tree()))
+	frappe.set_user(user)
+	return W1
+
+
+def configure_sources():
+	"""The service account and registry URLs a campaign needs to be submitted (a campaign that
+	could never fetch a person is refused). Test values only."""
+	user = frappe.session.user
+	frappe.set_user("Administrator")
+	settings = frappe.get_single("OAN Campaigns Settings")
+	settings.update(
+		{
+			"keycloak_token_url": "https://keycloak.example.invalid/token",
+			"keycloak_client_id": "oan-campaigns-test",
+			"keycloak_client_secret": "test-secret-not-real",
+			"beneficiary_base_url": "https://farmers.example.invalid",
+			"da_base_url": "https://da.example.invalid",
+		}
+	)
+	settings.save(ignore_permissions=True)
+	frappe.set_user(user)
 
 
 def make_user(email, role):
@@ -52,11 +85,20 @@ class CampaignTestBase(unittest.TestCase):
 		# The test users must outlive the rollback that ends each test.
 		frappe.db.commit()  # nosemgrep
 
+	def setUp(self):
+		patcher = mock.patch.object(frappe, "enqueue")  # the people estimate runs in the background
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		self.addCleanup(frappe.clear_cache, doctype="OAN Campaigns Settings")
+		configure_sources()
+
 	def tearDown(self):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
 
 	def new_campaign(self, user=MAKER, **values):
+		if "areas" not in values:
+			values["areas"] = [{"area": ensure_areas()}]
 		as_user(user)
 		doc = frappe.get_doc(
 			{
