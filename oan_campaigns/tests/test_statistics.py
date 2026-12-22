@@ -215,7 +215,8 @@ class TestLinked(StatisticsTestBase):
 				"doctype": "OAN Bot Subscription",
 				"contact_ref": f"xt-farmer-{n}",
 				"chat_id": str(n),
-				"farmer_id": f"XT-F{n}",
+				"kind": "farmer",
+				"subject_id": f"XT-F{n}",
 				"state": state,
 				"woreda_code": woreda,
 				"linked_at": linked_at,
@@ -226,10 +227,13 @@ class TestLinked(StatisticsTestBase):
 		n = next(_seq)
 		frappe.get_doc(
 			{
-				"doctype": "OAN Bot Staff Link",
+				"doctype": "OAN Bot Subscription",
 				"contact_ref": f"xt-staff-{n}",
-				"da_ref": f"DA:XT{n}",
+				"chat_id": str(n),
+				"kind": "staff",
+				"subject_id": f"DA:XT{n}",
 				"role": "da",
+				"state": "active",
 				"woreda_code": woreda,
 				"linked_at": linked_at,
 			}
