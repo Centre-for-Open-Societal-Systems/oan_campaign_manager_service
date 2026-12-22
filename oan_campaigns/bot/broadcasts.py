@@ -23,6 +23,9 @@ AREA_FIELD = {
 }
 
 
+AUDIENCE_KIND = {"farmers": "farmer", "staff": "staff"}
+
+
 class BroadcastError(Exception):
 	def __init__(self, status: int, code: str, message: str = ""):
 		super().__init__(message or code)
@@ -82,7 +85,13 @@ def create_broadcast(idempotency_key: str, payload: dict[str, Any]) -> tuple[int
 	hours = max(1, int(payload.get("expires_in_hours") or 24))
 	bid = f"BC-{uuid.uuid4().hex[:12]}"
 
-	filters: dict[str, Any] = {"state": "active", "updates_on": 1}
+	audience = (payload.get("audience") or "farmers").lower()
+	if audience not in AUDIENCE_KIND:
+		raise BroadcastError(422, "validation_failed", f"Unsupported audience: {audience}")
+	filters: dict[str, Any] = {"kind": AUDIENCE_KIND[audience], "state": "active", "updates_on": 1}
+	subject_ids = [str(i) for i in (payload.get("subject_ids") or []) if i]
+	if subject_ids:
+		filters["subject_id"] = ["in", subject_ids]
 	if area_codes:
 		filters[AREA_FIELD[area_level]] = ["in", area_codes]
 	subs = frappe.get_all(

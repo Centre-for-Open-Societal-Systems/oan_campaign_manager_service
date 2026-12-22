@@ -14,7 +14,7 @@ Counts per woreda (``Campaign Woreda``):
 * failures by gateway code (``oan_failure_code``, ``oan_provider_status``; a refusal by OAN
   counts under its ``error_code``);
 * linked (invitation campaigns only): new bot links in the woreda since the campaign
-  started, counted from the bot's own link records (``OAN Bot Subscription``, ``OAN Bot Staff Link``).
+  started, counted from the bot's own link records (``OAN Bot Subscription``, by kind).
 
 Invitations from registration events whose woreda is not in the plan are counted on a
 statistics-only row (``events_only``), which the waves never read. An event without a
@@ -191,22 +191,26 @@ def _events_only_row(campaign: str, code: str) -> str:
 
 def linked_counts(doc) -> dict[str, int] | None:
 	"""{woreda: new bot links since the campaign started} for an invitation campaign, counted from
-	OAN Bot Subscription (farmers) or OAN Bot Staff Link (staff); None when it does not apply."""
+	OAN Bot Subscription of that kind (farmers or staff); None when it does not apply."""
 	if doc.purpose != "Invitation" or doc.audience not in ("Farmers", "Staff"):
 		return None
 	since = campaign_start(doc)
 	if not since:
 		return None
 	farmers = doc.audience == "Farmers"
-	links = frappe.qb.DocType("OAN Bot Subscription" if farmers else "OAN Bot Staff Link")
+	links = frappe.qb.DocType("OAN Bot Subscription")
 	query = (
 		frappe.qb.from_(links)
 		.select(links.woreda_code, Count("*").as_("n"))
-		.where(links.woreda_code.isnotnull() & (links.woreda_code != "") & (links.linked_at >= since))
+		.where(
+			(links.kind == ("farmer" if farmers else "staff"))
+			& (links.state == "active")
+			& links.woreda_code.isnotnull()
+			& (links.woreda_code != "")
+			& (links.linked_at >= since)
+		)
 		.groupby(links.woreda_code)
 	)
-	if farmers:
-		query = query.where(links.state == "active")
 	return {r.woreda_code: cint(r.n) for r in query.run(as_dict=True)}
 
 
