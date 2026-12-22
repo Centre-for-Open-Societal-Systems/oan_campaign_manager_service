@@ -43,6 +43,7 @@
   "telegram_webhook_status",
   "bot_contact_ref_key",
   "bot_broadcast_token",
+  "bot_link_export_token",
   "col_telegram_bot",
   "bot_retention_days",
   "bot_update_id_days",
@@ -294,6 +295,12 @@
    "fieldtype": "Password",
    "label": "Bot Broadcast Token",
    "description": "Bearer token(s), comma-separated, for DA backend calling /api/v1/bot/broadcasts"
+  },
+  {
+   "fieldname": "bot_link_export_token",
+   "fieldtype": "Password",
+   "label": "Bot Link Export Token",
+   "description": "Bearer token(s), comma-separated, one per sending site, for /api/v1/bot/chat-links. It returns chat ids, so keep it apart from the broadcast token"
   },
   {
    "fieldname": "col_telegram_bot",

@@ -34,16 +34,14 @@ class BroadcastError(Exception):
 		self.message = message or code
 
 
-def bearer_authorized(auth_header: str | None) -> bool:
-	"""Check Authorization: Bearer <token> against OAN Campaigns Settings.bot_broadcast_token."""
+def bearer_authorized(auth_header: str | None, field: str = "bot_broadcast_token") -> bool:
+	"""Check Authorization: Bearer <token> against a token list in OAN Campaigns Settings."""
 	if not auth_header:
 		return False
 	scheme, _, token = auth_header.partition(" ")
 	if scheme.lower() != "bearer" or not token.strip():
 		return False
-	expected_raw = (
-		frappe.get_cached_doc(SETTINGS).get_password("bot_broadcast_token", raise_exception=False) or ""
-	)
+	expected_raw = frappe.get_cached_doc(SETTINGS).get_password(field, raise_exception=False) or ""
 	tokens = [t.strip() for t in expected_raw.split(",") if t.strip()]
 	return any(crypto.same_secret(token.strip(), expected) for expected in tokens)
 

@@ -8,7 +8,7 @@ import frappe
 from oan_auth_service.api.utils import api_doc
 from werkzeug.wrappers import Response
 
-from oan_campaigns.bot import broadcasts, conversation, crypto
+from oan_campaigns.bot import broadcasts, conversation, crypto, link_export
 from oan_campaigns.clients import SETTINGS
 from oan_campaigns.rest.v1._common import TIER_PUBLIC, route
 
@@ -129,3 +129,24 @@ def get_broadcast_recipients(broadcast_id: str):
 		return _json_response(broadcasts.telegram_recipients(broadcast_id, cursor=cursor), status=200)
 	except broadcasts.BroadcastError as exc:
 		return _error_response(exc.message, exc.code.upper(), exc.status)
+
+
+@route(  # nosemgrep
+	"/bot/chat-links",
+	methods=("GET",),
+	allow_guest=True,
+	summary="Page through the linked Telegram chats by phone fingerprint",
+	tier=TIER_PUBLIC,
+)
+@api_doc(summary="List Telegram chat links for the messaging app", tags=TAGS)
+def list_chat_links():
+	if not link_export.authorized(frappe.get_request_header("Authorization")):
+		return _error_response("Unauthenticated", "AUTHENTICATION_ERROR", 401)
+	args = frappe.request.args
+	try:
+		out = link_export.page(args.get("cursor"), args.get("limit"))
+	except link_export.ExportError as exc:
+		return _error_response(exc.message, exc.code.upper(), exc.status)
+	response = _json_response(out)
+	response.headers["Cache-Control"] = "no-store"  # chat ids
+	return response
