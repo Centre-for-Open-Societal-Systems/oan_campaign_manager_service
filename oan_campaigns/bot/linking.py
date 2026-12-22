@@ -83,7 +83,7 @@ def _find_farmer(farmer_id: str) -> Subject | None:
 		"farmer",
 		record.reference,
 		record.phone,
-		{"farmer_id": record.reference, **record.areas, "kebele_name_en": record.display.get("kebele_name")},
+		{"subject_id": record.reference, **record.areas, "kebele_name_en": record.display.get("kebele_name")},
 	)
 
 
@@ -93,7 +93,10 @@ def _find_staff(da_id: str) -> Subject | None:
 		return None
 	role = (record.display.get("position") or "").strip().lower()
 	return Subject(
-		"staff", record.reference, record.phone, {"da_ref": record.reference, "role": role, **record.areas}
+		"staff",
+		record.reference,
+		record.phone,
+		{"subject_id": record.reference, "role": role, **record.areas},
 	)
 
 
@@ -181,14 +184,17 @@ def farmer_start(
 	return start_link("farmer", ref, now, subject_id=farmer_id, shared_phone=shared_phone, **kwargs)
 
 
-def _finish_farmer(req, ref: str, chat_id: int, now: datetime, language: str) -> dict[str, Any]:
+def _finish_link(req, ref: str, chat_id: int, now: datetime, language: str) -> dict[str, Any]:
+	"""One record for both kinds: ``subject_id`` is the Farmer ID or the DA ID."""
 	if frappe.db.exists("OAN Bot Subscription", ref):
 		sub = frappe.get_doc("OAN Bot Subscription", ref)
 	else:
 		sub = frappe.new_doc("OAN Bot Subscription")
 		sub.contact_ref = ref
 	sub.chat_id = str(chat_id)
-	sub.farmer_id = req.farmer_id
+	sub.kind = req.kind
+	sub.subject_id = req.subject_id
+	sub.role = req.role
 	sub.registered_phone_fp = req.registered_phone_fp
 	sub.linked_phone = (
 		req.get_password("linked_phone", raise_exception=False) if not req.same_number else None
@@ -205,29 +211,14 @@ def _finish_farmer(req, ref: str, chat_id: int, now: datetime, language: str) ->
 	sub.stopped_at = None
 	sub.last_activity_at = now
 	sub.save(ignore_permissions=True)
+	if req.kind == "staff":
+		role_key = texts.ROLE_KEYS.get(sub.role)
+		return {
+			"result": "linked",
+			"text_key": texts.STAFF_LINKED,
+			"params": {"role_name": role_key or sub.role},
+		}
 	return {"result": "linked", "text_key": texts.LINK_DONE}
-
-
-def _finish_staff(req, ref: str, chat_id: int, now: datetime, language: str) -> dict[str, Any]:
-	if frappe.db.exists("OAN Bot Staff Link", ref):
-		doc = frappe.get_doc("OAN Bot Staff Link", ref)
-	else:
-		doc = frappe.new_doc("OAN Bot Staff Link")
-		doc.contact_ref = ref
-	doc.da_ref = req.da_ref
-	doc.role = req.role
-	doc.woreda_code = req.woreda_code
-	doc.linked_at = now
-	doc.save(ignore_permissions=True)
-	role_key = texts.ROLE_KEYS.get(doc.role)
-	return {
-		"result": "linked",
-		"text_key": texts.STAFF_LINKED,
-		"params": {"role_name": role_key or doc.role},
-	}
-
-
-FINALIZERS = {"farmer": _finish_farmer, "staff": _finish_staff}
 
 
 def _drop(link_request_id: str) -> None:
@@ -260,6 +251,6 @@ def verify_link(
 		return {"result": "invalid", "text_key": texts.LINK_CODE_INVALID}
 
 	clear_failures(req.kind, ref)
-	out = FINALIZERS[req.kind](req, ref, chat_id, now, language)
+	out = _finish_link(req, ref, chat_id, now, language)
 	_drop(link_request_id)
 	return out
