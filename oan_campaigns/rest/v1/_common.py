@@ -15,6 +15,7 @@ TIER_PUBLIC = "public-reference"
 TIER_READ = "campaigns-read"
 TIER_WRITE = "campaigns-write"
 TIER_MESSAGES = "messages-sms"
+TIER_LINKS = "bot-links"
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
