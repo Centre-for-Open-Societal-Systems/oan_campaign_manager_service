@@ -959,6 +959,43 @@
             "url": "{{base_url}}/api/v1/bot/broadcasts/{{campaign}}/telegram-recipients",
             "description": "List Telegram broadcast recipients"
           }
+        },
+        {
+          "name": "List Telegram chat links for the messaging app",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/bot/chat-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "bot",
+                "chat-links"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Called by the messaging app of a sending site as a Frappe API user with the Chat Link Reader role. Oldest change first after `cursor`; walk from the start for the full set."
+          }
         }
       ]
     },
