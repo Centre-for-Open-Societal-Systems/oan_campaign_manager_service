@@ -2,7 +2,8 @@
 
 import frappe
 
-ROLES = ("Campaign Manager", "Campaign Approver", "Campaign Viewer")
+# "Chat Link Reader": the API users of the sites that send Telegram by phone read /api/v1/bot/chat-links.
+ROLES = ("Campaign Manager", "Campaign Approver", "Campaign Viewer", "Chat Link Reader")
 
 # Synthetic domain so no mail is sent to the service account.
 CONSENT_MANAGER_EMAIL = "consent-manager@oan.internal"

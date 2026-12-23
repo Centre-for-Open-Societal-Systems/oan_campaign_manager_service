@@ -154,6 +154,10 @@
    "read": 1,
    "role": "System Manager",
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Chat Link Reader"
   }
  ],
  "sort_field": "modified",

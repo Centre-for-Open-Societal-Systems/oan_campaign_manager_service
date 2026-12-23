@@ -11,27 +11,13 @@ from datetime import datetime
 from typing import Any
 
 import frappe
+from frappe import _
 from frappe.utils import get_datetime
 from frappe.utils.password import get_decrypted_password
 
-from oan_campaigns.bot import broadcasts
-
 DOCTYPE = "OAN Bot Subscription"
-TOKEN_FIELD = "bot_link_export_token"
 DEFAULT_LIMIT = 500
 MAX_LIMIT = 1000
-
-
-class ExportError(Exception):
-	def __init__(self, status: int, code: str, message: str):
-		super().__init__(message)
-		self.status = status
-		self.code = code
-		self.message = message
-
-
-def authorized(auth_header: str | None) -> bool:
-	return broadcasts.bearer_authorized(auth_header, TOKEN_FIELD)
 
 
 def _parse_cursor(cursor: str | None) -> tuple[datetime, str] | None:
@@ -43,21 +29,13 @@ def _parse_cursor(cursor: str | None) -> tuple[datetime, str] | None:
 			raise ValueError
 		return get_datetime(moment), name
 	except Exception:
-		raise ExportError(422, "validation_error", "cursor is not valid") from None
+		frappe.throw(_("cursor is not valid"), frappe.ValidationError)
 
 
-def _limit(value: Any) -> int:
-	try:
-		limit = int(value) if value not in (None, "") else DEFAULT_LIMIT
-	except (TypeError, ValueError):
-		raise ExportError(422, "validation_error", "limit must be a number") from None
-	return min(max(limit, 1), MAX_LIMIT)
-
-
-def page(cursor: str | None = None, limit: Any = None) -> dict[str, Any]:
+def page(cursor: str | None = None, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
 	"""Up to ``limit`` links changed after ``cursor``, oldest first."""
 	after = _parse_cursor(cursor)
-	limit = _limit(limit)
+	limit = min(max(limit, 1), MAX_LIMIT)
 	sub = frappe.qb.DocType(DOCTYPE)
 	query = (
 		frappe.qb.from_(sub)

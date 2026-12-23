@@ -34,6 +34,7 @@ TIERS = {
 	"campaigns-read": {"minute": 300, "hour": 10000, "limit_by": "consumer", "policy": "local"},
 	"campaigns-write": {"minute": 60, "hour": 1000, "limit_by": "consumer", "policy": "local"},
 	"messages-sms": {"minute": 30, "hour": 300, "limit_by": "ip", "policy": "local"},
+	"bot-links": {"minute": 60, "hour": 1200, "limit_by": "ip", "policy": "local"},
 }
 
 # Besides BearerAuth, which the generator always declares.
