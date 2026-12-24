@@ -14,7 +14,7 @@ dependencies:
 # Vendored in charts/ (the same archive the other OAN Frappe service charts use).
 - name: frappe-service
   alias: frappe
-  version: 8.0.91-oan.4
+  version: 8.0.91-oan.8
 
 annotations:
   oan.org/owner: OpenAgriNet (OAN)
