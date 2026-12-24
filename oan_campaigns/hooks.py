@@ -18,6 +18,10 @@ before_request = ["oan_campaigns.rest.router.ensure_routes_registered"]
 after_install = "oan_campaigns.setup.after_install"
 after_migrate = "oan_campaigns.setup.after_migrate"
 
+# Scopes oan_auth_service's /v1/admin/* endpoints (users, roles, permissions) to the roles and
+# doctypes named "Campaign" or "Campaign <...>". Without it those endpoints answer 400.
+oan_service_prefix = "Campaign"
+
 # Roles are synced on install and migrate via fixtures.
 fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Campaign Manager", "Campaign Approver", "Campaign Viewer"]]]}
