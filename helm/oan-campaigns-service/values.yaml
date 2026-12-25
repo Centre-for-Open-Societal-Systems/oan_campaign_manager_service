@@ -77,15 +77,6 @@ messagingSettings:
 messagingSecret:
   name: oan-campaigns-messaging
 
-# Secret with the sign-in of the integration admin (keys `email`, `password`): the Desk user that
-# holds only `OAN Integration Admin`, which edits `OAN Messaging Settings` except its endpoint URLs.
-# Created by the site settings Job if missing; an existing password is never changed. Empty name, or a
-# missing key: no user is created. DevOps creates the Secret, for example
-# `kubectl -n campaigns create secret generic oan-campaigns-integration-admin
-# --from-literal=email=<mailbox> --from-literal=password=<strong password>`, and names it here.
-integrationAdminSecret:
-  name: ""
-
 # Optional in-cluster dummy 8028 mTLS gateway (for dev/staging testing without real 8028).
 # When enabled, creates Secret/Deployment/Service `fake-8028` and wires OAN Messaging Settings
 # to `https://fake-8028.<namespace>.svc.cluster.local:3400/sms-api/v1`.
@@ -100,6 +91,15 @@ fake8028:
     existingSecret: ""
     accessKeyKey: "access-key"
     secretKeyKey: "secret-key"
+
+# The integration admin: the Desk user that holds only `Campaigns Integration Admin`, created by the
+# site settings Job if missing. Its password is generated into Secret <release>-integration-admin (key
+# `password`), unless existingSecret names your own. Empty email: integration-admin@campaigns.oan.internal.
+# The Job never changes the password or email of an existing user.
+integrationAdmin:
+  username: integration-admin
+  email: ""
+  existingSecret: ""
 
 siteSettingsJob:
   backoffLimit: 3
