@@ -100,6 +100,20 @@ spec:
             secretKeyRef:
               name: {{ $fullname }}-site-settings
               key: messaging_settings.json
+        {{- with .Values.integrationAdminSecret.name }}
+        - name: OAN_MESSAGING_ADMIN_EMAIL
+          valueFrom:
+            secretKeyRef:
+              name: {{ . }}
+              key: email
+              optional: true
+        - name: OAN_MESSAGING_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ . }}
+              key: password
+              optional: true
+        {{- end }}
         {{- if $campaignsSecret.name }}
         {{- range $env, $key := dict "OAN_CAMPAIGNS_KEYCLOAK_CLIENT_SECRET" "keycloak_client_secret" "OAN_CAMPAIGNS_MASTER_DATA_TOKEN" "master_data_token" "OAN_CAMPAIGNS_EVENT_TOKEN" "event_token" }}
         - name: {{ $env }}
