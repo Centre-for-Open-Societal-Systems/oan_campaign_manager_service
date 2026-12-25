@@ -173,6 +173,10 @@ paths:
         description: Woreda codes, comma separated
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.list_campaigns
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
     post:
@@ -219,6 +223,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.create_campaign
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - create
       security:
       - BearerAuth: []
       requestBody:
@@ -281,6 +289,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.get_campaign
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
     patch:
@@ -336,6 +348,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.update_campaign
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - write
       security:
       - BearerAuth: []
       requestBody:
@@ -395,6 +411,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.delete_campaign
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - delete
       security:
       - BearerAuth: []
   /api/v1/campaigns/{name}/duplicate:
@@ -449,6 +469,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.duplicate_campaign
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - create
       security:
       - BearerAuth: []
   /api/v1/campaigns/{name}/submit:
@@ -889,6 +913,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.set_woreda_order
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - write
       security:
       - BearerAuth: []
       requestBody:
@@ -975,6 +1003,10 @@ paths:
         description: Woreda codes, comma separated
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.get_campaign_statistics
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaigns/{name}/qr:
@@ -1029,6 +1061,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.get_qr
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaigns/{name}/qr/download:
@@ -1095,6 +1131,10 @@ paths:
           type: string
       x-legacy-rpc-method: oan_campaigns.rest.v1.campaigns.download_qr
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaign-statistics:
@@ -1210,6 +1250,10 @@ paths:
         description: Woreda codes, comma separated
       x-legacy-rpc-method: oan_campaigns.rest.v1.overview.get_overview
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaign-templates:
@@ -1305,6 +1349,10 @@ paths:
           nullable: true
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.list_templates
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - read
       security:
       - BearerAuth: []
     post:
@@ -1351,6 +1399,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.create_template
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - create
       security:
       - BearerAuth: []
       requestBody:
@@ -1411,6 +1463,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.get_template
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - read
       security:
       - BearerAuth: []
     patch:
@@ -1464,6 +1520,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.update_template
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - write
       security:
       - BearerAuth: []
       requestBody:
@@ -1523,6 +1583,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.delete_template
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - delete
       security:
       - BearerAuth: []
   /api/v1/campaign-templates/{name}/submit:
@@ -1577,6 +1641,10 @@ paths:
         description: Name identifier
       x-legacy-rpc-method: oan_campaigns.rest.v1.templates.submit_template
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: Campaign Template
+        permissions:
+        - write
       security:
       - BearerAuth: []
   /api/v1/campaign-templates/{name}/approve:
@@ -1820,6 +1888,10 @@ paths:
           type: boolean
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.list_areas
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Area
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaign-areas/sync:
@@ -1867,6 +1939,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.get_area_sync
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Area
+        permissions:
+        - read
       security:
       - BearerAuth: []
     post:
@@ -1914,6 +1990,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.sync_areas
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Area
+        permissions:
+        - write
       security:
       - BearerAuth: []
   /api/v1/campaign-sponsors:
@@ -1961,6 +2041,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.list_sponsors
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: Campaign Sponsor
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaign-messages/count:
@@ -2009,6 +2093,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.count_message
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
       requestBody:
@@ -2062,6 +2150,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.reference.preview_messages
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaign
+        permissions:
+        - read
       security:
       - BearerAuth: []
       requestBody:
@@ -2151,6 +2243,10 @@ paths:
         description: One campaign; all when empty
       x-legacy-rpc-method: oan_campaigns.rest.v1.usage.get_usage
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: Campaign Usage
+        permissions:
+        - read
       security:
       - BearerAuth: []
   /api/v1/campaign-settings:
@@ -2198,6 +2294,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.settings.get_settings
       x-gateway-tier: campaigns-read
+      x-required-permissions:
+      - doctype: OAN Campaigns Settings
+        permissions:
+        - read
       security:
       - BearerAuth: []
     patch:
@@ -2244,6 +2344,10 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
       x-legacy-rpc-method: oan_campaigns.rest.v1.settings.update_settings
       x-gateway-tier: campaigns-write
+      x-required-permissions:
+      - doctype: OAN Campaigns Settings
+        permissions:
+        - write
       security:
       - BearerAuth: []
       requestBody:
@@ -2450,6 +2554,74 @@ paths:
       x-legacy-rpc-method: oan_campaigns.rest.v1.bot.get_broadcast_recipients
       x-gateway-tier: public-reference
       security: []
+  /api/v1/bot/chat-links:
+    get:
+      tags:
+      - Bot
+      summary: List Telegram chat links for the messaging app
+      description: Called by the messaging app of a sending site as a Frappe API user with the Chat Link
+        Reader role. Oldest change first after `cursor`; walk from the start for the full set.
+      operationId: get_api_v1_bot_chat_links
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Validation or Bad Input Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '401':
+          description: Unauthorized / Authentication Required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '403':
+          description: Forbidden / Insufficient Role Scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '404':
+          description: Resource Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          default: null
+          nullable: true
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 500
+          maximum: 1000
+          minimum: 1
+          type: integer
+      x-legacy-rpc-method: oan_campaigns.rest.v1.bot.list_chat_links
+      x-gateway-tier: bot-links
+      x-required-permissions:
+      - doctype: OAN Bot Subscription
+        permissions:
+        - read
+      security:
+      - FrappeTokenAuth: []
   /api/v1/messages/sms:
     post:
       tags:
@@ -2508,6 +2680,10 @@ paths:
                 $ref: '#/components/schemas/SmsError'
       x-legacy-rpc-method: oan_campaigns.rest.v1.messages.send_sms
       x-gateway-tier: messages-sms
+      x-required-permissions:
+      - doctype: OAN SMS Request
+        permissions:
+        - create
       security:
       - FrappeTokenAuth: []
       requestBody:

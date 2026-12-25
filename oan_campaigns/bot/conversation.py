@@ -297,7 +297,7 @@ def _set_language(t: _Turn, language: str) -> None:
 
 def _toggle_updates(t: _Turn) -> None:
 	t.clear_step()
-	if not frappe.db.exists("OAN Bot Subscription", t.ref):
+	if frappe.db.get_value("OAN Bot Subscription", t.ref, "kind") != "farmer":
 		t.reply(texts.LINK_INVITE, markup=t.main_menu())
 		return
 	sub = frappe.get_doc("OAN Bot Subscription", t.ref)
@@ -320,8 +320,9 @@ def _toggle_updates(t: _Turn) -> None:
 
 def _stop(t: _Turn) -> None:
 	t.clear_step()
-	has_sub = frappe.db.exists("OAN Bot Subscription", t.ref)
-	has_staff = frappe.db.exists("OAN Bot Staff Link", t.ref)
+	kind = frappe.db.get_value("OAN Bot Subscription", t.ref, "kind")
+	has_sub = kind == "farmer"
+	has_staff = kind == "staff"
 	if has_sub:
 		sub = frappe.get_doc("OAN Bot Subscription", t.ref)
 		sub.updates_on = 0

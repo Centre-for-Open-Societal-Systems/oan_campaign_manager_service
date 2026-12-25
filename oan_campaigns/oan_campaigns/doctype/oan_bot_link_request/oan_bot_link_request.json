@@ -8,8 +8,7 @@
   "link_request_id",
   "contact_ref",
   "kind",
-  "farmer_id",
-  "da_ref",
+  "subject_id",
   "role",
   "registered_phone_fp",
   "linked_phone",
@@ -46,14 +45,9 @@
    "reqd": 1
   },
   {
-   "fieldname": "farmer_id",
+   "fieldname": "subject_id",
    "fieldtype": "Data",
-   "label": "Farmer ID"
-  },
-  {
-   "fieldname": "da_ref",
-   "fieldtype": "Data",
-   "label": "DA ID"
+   "label": "Subject ID"
   },
   {
    "fieldname": "role",

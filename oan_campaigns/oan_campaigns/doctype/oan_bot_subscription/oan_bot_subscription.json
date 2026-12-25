@@ -7,7 +7,9 @@
  "field_order": [
   "contact_ref",
   "chat_id",
-  "farmer_id",
+  "kind",
+  "subject_id",
+  "role",
   "registered_phone_fp",
   "linked_phone",
   "same_number",
@@ -37,11 +39,27 @@
    "reqd": 1
   },
   {
-   "fieldname": "farmer_id",
-   "fieldtype": "Data",
-   "label": "Farmer ID",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "farmer\nstaff",
+   "default": "farmer",
    "reqd": 1,
-   "search_index": 1
+   "index": 1
+  },
+  {
+   "fieldname": "subject_id",
+   "fieldtype": "Data",
+   "label": "Subject ID",
+   "reqd": 1,
+   "index": 1,
+   "description": "The Farmer ID of a farmer, the DA ID of staff"
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Data",
+   "label": "Role",
+   "description": "Staff only"
   },
   {
    "fieldname": "registered_phone_fp",
@@ -136,6 +154,10 @@
    "read": 1,
    "role": "System Manager",
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Chat Link Reader"
   }
  ],
  "sort_field": "modified",

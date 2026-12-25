@@ -125,8 +125,9 @@ class TestRoutes(ApiTestBase):
 				"public",
 			)
 		self.assertEqual(declared[("/api/v1/messages/sms", "POST")], "api_key")
+		self.assertEqual(declared[("/api/v1/bot/chat-links", "GET")], "api_key")
 		for key, auth in declared.items():
-			if key[0] not in public_paths | {"/api/v1/messages/sms"}:
+			if key[0] not in public_paths | {"/api/v1/messages/sms", "/api/v1/bot/chat-links"}:
 				self.assertEqual(auth, "jwt", msg=key)
 
 	def test_a_request_without_a_token_is_refused(self):

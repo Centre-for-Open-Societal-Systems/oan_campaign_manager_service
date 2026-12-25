@@ -77,9 +77,7 @@ def purge() -> dict[str, int]:
 		pluck="name",
 	)
 	for ref in stopped_contacts:
-		if not frappe.db.exists("OAN Bot Staff Link", ref) and not frappe.db.exists(
-			"OAN Bot Subscription", ref
-		):
+		if not frappe.db.exists("OAN Bot Subscription", ref):
 			frappe.delete_doc("OAN Bot Contact", ref, ignore_permissions=True, force=True)
 
 	frappe.db.commit()  # nosemgrep -- scheduled job commits its own work

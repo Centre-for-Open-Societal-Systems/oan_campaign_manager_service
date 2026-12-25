@@ -355,6 +355,29 @@ services:
         redis_host: redis
         redis_port: 6379
         allow_degradation: true
+  - name: oan-campaigns-bot-links-frappe-token-get
+    description: bot-links
+    labels:
+      app: oan-campaigns
+      tier: bot-links
+      auth: frappe-token
+    uris:
+    - /v1/bot/chat-links
+    methods:
+    - GET
+    plugins:
+      limit-count:
+        rules:
+        - count: 60
+          time_window: 60
+          key: $remote_addr:min
+        - count: 1200
+          time_window: 3600
+          key: $remote_addr:hour
+        rejected_code: 429
+        show_limit_quota_header: true
+        policy: local
+        allow_degradation: true
   - name: oan-campaigns-campaigns-read-bearer-get
     description: campaigns-read
     labels:
