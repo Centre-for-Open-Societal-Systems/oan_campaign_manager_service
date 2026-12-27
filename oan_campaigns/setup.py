@@ -47,15 +47,20 @@ def ensure_consent_manager_user() -> str:
 
 
 def after_install() -> None:
+	from oan_campaigns.integration_admin import ensure_role
+
 	ensure_roles()
 	ensure_consent_manager_user()
+	ensure_role()
 
 
 def after_migrate() -> None:
 	from oan_campaigns.bot.webhook import ensure_secret
+	from oan_campaigns.integration_admin import ensure_role
 
 	ensure_roles()
 	ensure_consent_manager_user()
+	ensure_role()
 	ensure_secret()
 
 
