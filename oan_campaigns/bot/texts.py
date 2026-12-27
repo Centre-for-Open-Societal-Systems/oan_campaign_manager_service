@@ -25,8 +25,10 @@ STOP_STAFF = "stop.staff"
 STAFF_LINKED = "staff.linked"
 STAFF_ASK_ID = "staff.ask_id"
 STAFF_NOT_FOUND = "staff.not_found"
+STAFF_CODE_NOT_SENT = "staff.code_not_sent"
 
 LINK_CODE_SENT = "link.code_sent"
+LINK_CODE_NOT_SENT = "link.code_not_sent"
 LINK_SMS_OTP = "link.sms_otp"
 LINK_NOT_FOUND = "link.not_found"
 LINK_NOT_OWN_CONTACT = "link.not_own_contact"
@@ -148,6 +150,14 @@ TEXTS: dict[str, dict[str, str]] = {
 		"en": "We could not link this DA ID. Please contact your supervisor.",
 		"am": "[am] staff.not_found",
 	},
+	STAFF_CODE_NOT_SENT: {
+		"en": "We couldn't send a code to your registered number. Please contact your supervisor.",
+		"am": "ወደ ተመዘገበው ስልክ ቁጥርዎ ኮድ መላክ አልቻልንም። እባክዎ ተቆጣጣሪዎን ያነጋግሩ።",
+	},
+	LINK_CODE_NOT_SENT: {
+		"en": "We couldn't send a code to your registered number. Please contact your Development Agent.",
+		"am": "ወደ ተመዘገበው ስልክ ቁጥርዎ ኮድ መላክ አልቻልንም። እባክዎ የልማት ወኪልዎን ያነጋግሩ።",
+	},
 	LINK_SMS_OTP: {
 		"en": "Your OpenAgriNet linking code is {code}. It expires in {minutes} minutes.",
 		"am": "[am] link.sms_otp",
@@ -202,17 +212,19 @@ TEXTS: dict[str, dict[str, str]] = {
 
 
 def render(key: str, language: str | None = None, params: dict[str, Any] | None = None) -> str:
-	"""Render a localized text key, substituting parameters."""
+	"""The wording of a text key in ``language``, with its parameters filled in.
+
+	A parameter that is itself a text key is rendered in the same language."""
+	from oan_campaigns.bot import templates
+
 	lang = language if language in LANGUAGES else DEFAULT_LANGUAGE
-	template = TEXTS[key][lang]
-	if params:
-		resolved = {
-			k: (TEXTS[v][lang] if isinstance(v, str) and v in TEXTS else v) for k, v in params.items()
-		}
-		return template.format(**resolved)
-	return template
+	resolved = {
+		k: templates.stored(v, lang) if isinstance(v, str) and v in TEXTS else v
+		for k, v in (params or {}).items()
+	}
+	return templates.stored(key, lang, resolved)
 
 
 def labels(key: str) -> set[str]:
-	"""All language labels for a button key."""
-	return set(TEXTS[key].values())
+	"""All labels a button may have been sent with: the stored wording and the built-in one."""
+	return {render(key, language) for language in LANGUAGES} | set(TEXTS[key].values())
