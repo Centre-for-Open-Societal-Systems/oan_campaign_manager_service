@@ -329,8 +329,9 @@ class _RegisterSearchClient(_Client):
 		):
 			raise UpstreamError("malformed")
 		hierarchy = (record.get("geo_code_hierarchy_json") or {}).get("hierarchy") or []
+		# Some records name the level only in ``level_mnemonic``.
 		by_level = {
-			h.get("level"): h.get("level_value_id")
+			h.get("level") or h.get("level_mnemonic"): h.get("level_value_id")
 			for h in hierarchy
 			if isinstance(h, dict) and h.get("level_value_id")
 		}
