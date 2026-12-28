@@ -9,6 +9,9 @@
 //  staging  -> nothing is rebuilt: ci/package_chart.py promote takes develop's chart of this very source
 //              tree and tags its image for staging, deployed with helm/environments/staging and the
 //              staging kubeconfig, then publishes both charts to repository/staging/ of oan-helm.
+//  main     -> builds and deploys nothing: ci/release-uat.sh finds the staging charts of this same source tree
+//              and opens the oan-helm pull request that moves the UAT release files
+//              (environments/ati/oan-campaigns-service.chart and oan-campaigns-gateway.chart).
 //  other    -> nothing (pull requests are tested by GitHub Actions).
 //
 //  Tag: develop <init.yaml version>-develop.<build>, staging <init.yaml version>-staging.<build>
@@ -22,7 +25,8 @@
 //                                    (this one and Centre-for-Open-Societal-Systems/oan_messaging_service)
 //    oan-dev-kubeconfig              file: kubeconfig of the dev deployer
 //    oan-qa-kubeconfig               file: kubeconfig of the staging deployer
-//    oan-helm-fork-token             username + token with push access to oan-helm (chart publish)
+//    oan-helm-fork-token             username + token with push access to oan-helm (chart publish, UAT release
+//                                    pull request)
 //  `aws ecr get-login-password` uses the agent's AWS identity, which needs ECR push on ECR_REPO.
 //
 //  The connector: this build installs Centre-for-Open-Societal-Systems/oan_messaging_service, which keeps the
@@ -152,6 +156,17 @@ pipeline {
           withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
             sh 'python3 ci/package_chart.py gateway-publish'
           }
+        }
+      }
+    }
+
+    // main equals staging, so its image and charts exist already. Merging the pull request approves the
+    // release; ci/deploy-helm-uat.sh then installs it with helm/environments/uat.
+    stage('UAT release pull request') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+          sh 'bash ci/release-uat.sh'
         }
       }
     }
