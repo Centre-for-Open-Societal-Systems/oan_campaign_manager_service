@@ -11,7 +11,7 @@
 //              staging kubeconfig, then publishes both charts to repository/staging/ of oan-helm.
 //  main     -> nothing is rebuilt or deployed: staging's chart of this very source tree and its image get the release
 //              candidate version, both charts go to repository/staging/ of oan-helm (where -rc versions belong), and
-//              ci/release-uat.sh opens the oan-helm pull request that moves the UAT release files
+//              ci/package_chart.py release-uat opens the oan-helm pull request that moves the UAT release files
 //              (environments/ati/oan-campaigns-service.chart and oan-campaigns-gateway.chart).
 //  other    -> nothing (pull requests are tested by GitHub Actions).
 //
@@ -189,7 +189,7 @@ pipeline {
       when { branch 'main' }
       steps {
         withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
-          sh 'bash ci/release-uat.sh'
+          sh 'python3 ci/package_chart.py release-uat'
         }
       }
     }
