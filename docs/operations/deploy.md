@@ -71,7 +71,8 @@ with a pull request.
 
 ## UAT (ATI oan-cluster)
 
-UAT runs the image and charts tested on staging. Jenkins builds and deploys nothing there.
+UAT runs release candidates, `<init.yaml version>-rc.<build>`: the image and charts tested on staging, renamed by the
+`main` build. Jenkins rebuilds nothing and does not deploy to UAT.
 
 Before the first install:
 
@@ -83,8 +84,9 @@ Before the first install:
 
 Each release:
 
-1. Merge `staging` into `main` with a merge commit, no other changes. Jenkins runs `ci/release-uat.sh`, which opens a
-   pull request in oan-helm that sets `environments/ati/oan-campaigns-{service,gateway}.chart`.
+1. Merge `staging` into `main` with a merge commit, no other changes. Jenkins publishes the `-rc` charts to
+   `repository/staging/` of oan-helm and opens a pull request there that sets
+   `environments/ati/oan-campaigns-{service,gateway}.chart`.
 2. Review and merge it. This approves the version; nothing is deployed yet.
 3. From an up-to-date checkout of `main`, with `KUBECONFIG` set to oan-cluster:
 

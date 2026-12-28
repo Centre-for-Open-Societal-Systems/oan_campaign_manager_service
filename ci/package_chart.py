@@ -1,6 +1,6 @@
 """Package helm/oan-campaigns-service with this build's image, promote it to staging and publish it to oan-helm.
 
-Run by the Jenkins stages of every develop and staging build. The steps are oan-helm's scripts/ci/app_chart.py;
+Run by the Jenkins stages of every develop, staging and main build. The steps are oan-helm's scripts/ci/app_chart.py;
 this file only holds the constants of this repository and loads that file at OAN_HELM_REF:
 
     package_chart.py version   the chart version, also the image tag: <init.yaml version>-develop.<BUILD_NUMBER> on develop,
@@ -8,7 +8,11 @@ this file only holds the constants of this repository and loads that file at OAN
     package_chart.py package   develop: writes built-chart/oan-campaigns-service-<version>.tgz with the image pinned by digest
     package_chart.py promote   staging: the develop chart of this source tree, its image also tagged for staging
     package_chart.py publish   adds built-chart/ to repository/<branch>/ of oan-helm
-    package_chart.py gateway-package, gateway-publish   the same for the routes chart apisix/k8s (develop only)
+    package_chart.py gateway-package, gateway-publish   the same for the routes chart apisix/k8s
+    package_chart.py release-uat   main: opens the oan-helm pull request that points UAT at the release candidate
+
+On main the version is <init.yaml version>-rc.<BUILD_NUMBER>, a release candidate for UAT: promote takes the staging chart
+of this source tree, and publish adds it to repository/staging/ (config entry "release_candidate").
 
 See the docstring of app_chart.py for the environment each action needs.
 """
@@ -45,6 +49,11 @@ CONFIG = {
 		"source": "apisix/k8s",
 		"release_name": "campaigns-gateway",
 		"values_overlay": "helm/environments/dev/oan-campaigns-gateway.yaml",
+	},
+	"release_candidate": {
+		"values_overlay": "helm/environments/uat/oan-campaigns-service.yaml",
+		"gateway_values_overlay": "helm/environments/uat/oan-campaigns-gateway.yaml",
+		"install": "Then run ci/deploy-helm-uat.sh from oan_campaign_manager_service main.",
 	},
 }
 
