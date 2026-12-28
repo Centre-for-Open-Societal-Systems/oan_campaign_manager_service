@@ -1,5 +1,6 @@
 # Values for the oan-campaigns-service chart on UAT: ATI's oan-cluster. Release `campaigns`,
-# namespace `campaigns`. Installed by ci/deploy-helm-uat.sh.
+# namespace `campaigns`. Installed by oan-helm's
+# environments/ati/install/campaigns.sh.
 #
 # Not set here: frappe.image. UAT installs the chart staging tested, which names its own image. Which
 # version that is: environments/ati/oan-campaigns-service.chart in oan-helm, the UAT release file.

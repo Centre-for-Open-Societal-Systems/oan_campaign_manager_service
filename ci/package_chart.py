@@ -53,7 +53,8 @@ CONFIG = {
 	"release_candidate": {
 		"values_overlay": "helm/environments/uat/oan-campaigns-service.yaml",
 		"gateway_values_overlay": "helm/environments/uat/oan-campaigns-gateway.yaml",
-		"install": "Then run ci/deploy-helm-uat.sh from oan_campaign_manager_service main.",
+		"install": 'Then run ONLY="campaigns campaigns-gateway" environments/ati/install/campaigns.sh from '
+		"an up-to-date oan-helm main.",
 	},
 }
 
