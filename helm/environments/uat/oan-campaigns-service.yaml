@@ -1,0 +1,69 @@
+# Values for the oan-campaigns-service chart on UAT: ATI's oan-cluster. Release `campaigns`,
+# namespace `campaigns`. Installed by ci/deploy-helm-uat.sh.
+#
+# Not set here: frappe.image. UAT installs the chart staging tested, which names its own image. Which
+# version that is: environments/ati/oan-campaigns-service.chart in oan-helm, the UAT release file.
+#
+# Needed in namespace campaigns before an install (docs/operations/deploy.md, "UAT"): Secrets ecr-creds and
+# oan-frappe-common-db, which the script checks, then oan-campaigns-secrets and oan-campaigns-messaging.
+
+global:
+  baseDomain: ati.gov.et
+
+# ATI's web addresses are <name>-oan.ati.gov.et, the form its *.ati.gov.et certificate covers. The chart
+# defaults are <name>.<baseDomain>, so every host is repeated here.
+iamServices:
+- key: staff
+  label: Staff
+  enabled: 1
+  sort_order: 10
+  base_url: "https://staff-iam-oan.{{ .Values.global.baseDomain }}"
+  provider_id: 1
+  issuer: "https://keycloak-oan.{{ .Values.global.baseDomain }}/realms/staff"
+  client_id: staff-portal
+  application: oan-campaigns
+
+campaignsSettings:
+  beneficiary_base_url: "https://staff-farmer-oan.{{ .Values.global.baseDomain }}"
+  # `staff-da` on ATI, `staff-da-registry` on the other environments.
+  da_base_url: "https://staff-da-oan.{{ .Values.global.baseDomain }}"
+  keycloak_token_url: "https://keycloak-oan.{{ .Values.global.baseDomain }}/realms/staff/protocol/openid-connect/token"
+  keycloak_client_id: oan-campaigns
+  master_data_url: "https://master-data-oan.{{ .Values.global.baseDomain }}"
+  # Fill in: the public link of the UAT Telegram bot. Empty: the DB keeps what it has.
+  bot_link: ""
+
+# Fill in: enabled 1 and the 8028 gateway's address, once UAT may send real SMS.
+messagingSettings:
+  enabled: 0
+  base_url: ""
+
+frappe:
+  # ATI nodes have no ECR role.
+  imagePullSecrets:
+  - name: ecr-creds
+
+  # ATI's service-db VM (PostgreSQL 16) through the database proxy.
+  dbHost: service-db.db-proxy.svc.cluster.local
+  dbPort: 5432
+  dbRootUser: postgres
+
+  persistence:
+    worker:
+      # ReadWriteMany: every Frappe Pod mounts the sites volume. Cannot change on an installed release.
+      storageClass: harvester-rwx
+
+  nginx:
+    environment:
+      frappeSiteNameHeader: campaigns-service-oan.ati.gov.et
+      # Trust X-Forwarded-For from the RKE2 pod network.
+      upstreamRealIPAddress: 10.42.0.0/16
+
+  siteConfig:
+    values:
+      host_name: https://campaigns-service-oan.ati.gov.et
+
+  jobs:
+    createSite:
+      # Also CAMPAIGNS_SITE_NAME of the portal. Do not rename it once installed: that creates a second, empty site.
+      siteName: campaigns-service-oan.ati.gov.et
