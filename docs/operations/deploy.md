@@ -88,11 +88,13 @@ Each release:
    `repository/staging/` of oan-helm and opens a pull request there that sets
    `environments/ati/oan-campaigns-{service,gateway}.chart`.
 2. Review and merge it. This approves the version; nothing is deployed yet.
-3. From an up-to-date checkout of `main`, with `KUBECONFIG` set to oan-cluster:
+3. From an up-to-date `main` of oan-helm, with `KUBECONFIG` set to oan-cluster. The script uses
+   `helm/environments/uat/` of the released commit:
 
 ```bash
-DRY=1 bash ci/deploy-helm-uat.sh   # server-side dry run
-bash ci/deploy-helm-uat.sh
+export ONLY="campaigns campaigns-gateway"
+DRY=1 environments/ati/install/campaigns.sh   # server-side dry run
+environments/ati/install/campaigns.sh
 ```
 
 To roll back, run `helm rollback campaigns <revision> -n campaigns` (and `campaigns-gateway`), then set the release

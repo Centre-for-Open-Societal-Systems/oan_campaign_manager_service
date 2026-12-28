@@ -163,7 +163,8 @@ pipeline {
     }
 
     // main equals staging, so its image and charts exist already: they only get the -rc version. Merging the pull
-    // request approves the release; ci/deploy-helm-uat.sh then installs it with helm/environments/uat.
+    // request approves the release; oan-helm's environments/ati/install/campaigns.sh
+    // then installs it with helm/environments/uat.
     stage('Release candidate charts') {
       when { branch 'main' }
       steps {

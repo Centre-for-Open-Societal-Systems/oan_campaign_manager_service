@@ -1,5 +1,6 @@
 # Values for the oan-campaigns-gateway chart (apisix/k8s) on UAT: ATI's oan-cluster. Release
-# `campaigns-gateway`, namespace `campaigns`. Installed by ci/deploy-helm-uat.sh after the app.
+# `campaigns-gateway`, namespace `campaigns`. Installed after the app by oan-helm's
+# environments/ati/install/campaigns.sh.
 #
 # Path of a request: Traefik (HTTPS ends here) -> Istio -> ati-platform route campaigns-service-oan (oan-helm
 # environments/ati/values/ati-platform.yaml, ingress.routes) -> APISIX -> these routes -> Frappe.
