@@ -69,6 +69,37 @@ branch `develop` builds and deploys to dev and publishes the charts to `reposito
 (`ci/package_chart.py promote`) and publishes to `repository/staging/`. Bring develop into `staging`
 with a pull request.
 
+## UAT (ATI oan-cluster)
+
+UAT runs release candidates, `<init.yaml version>-rc.<build>`: the image and charts tested on staging, renamed by the
+`main` build. Jenkins rebuilds nothing and does not deploy to UAT.
+
+Before the first install:
+
+1. Create namespace `campaigns`, then upgrade `ati-platform` (oan-helm `environments/ati`) with `campaigns` in
+   `ecr.namespaces` and the public routes. It writes the pull Secret `ecr-creds`.
+2. Create `oan-frappe-common-db` with oan-helm's `environments/ati/install/frappe-db-secret.sh campaigns ...`.
+3. Create `oan-campaigns-secrets` and `oan-campaigns-messaging` (section 2 above), and the Keycloak client.
+4. Complete the values marked **Fill in** in `helm/environments/uat/`.
+
+Each release:
+
+1. Merge `staging` into `main` with a merge commit, no other changes. Jenkins publishes the `-rc` charts to
+   `repository/staging/` of oan-helm and opens a pull request there that sets
+   `environments/ati/oan-campaigns-{service,gateway}.chart`.
+2. Review and merge it. This approves the version; nothing is deployed yet.
+3. From an up-to-date `main` of oan-helm, with `KUBECONFIG` set to oan-cluster. The script uses
+   `helm/environments/uat/` of the released commit:
+
+```bash
+export ONLY="campaigns campaigns-gateway"
+DRY=1 environments/ati/install/campaigns.sh   # server-side dry run
+environments/ati/install/campaigns.sh
+```
+
+To roll back, run `helm rollback campaigns <revision> -n campaigns` (and `campaigns-gateway`), then set the release
+files in oan-helm back to that version. A rollback does not undo database migrations.
+
 ## Known limits of this release
 
 - **Gateway failure details** read `oan_failure_code` and `oan_provider_status` from

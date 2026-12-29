@@ -9,9 +9,14 @@
 //  staging  -> nothing is rebuilt: ci/package_chart.py promote takes develop's chart of this very source
 //              tree and tags its image for staging, deployed with helm/environments/staging and the
 //              staging kubeconfig, then publishes both charts to repository/staging/ of oan-helm.
+//  main     -> nothing is rebuilt or deployed: staging's chart of this very source tree and its image get the release
+//              candidate version, both charts go to repository/staging/ of oan-helm (where -rc versions belong), and
+//              ci/package_chart.py release-uat opens the oan-helm pull request that moves the UAT release files
+//              (environments/ati/oan-campaigns-service.chart and oan-campaigns-gateway.chart).
 //  other    -> nothing (pull requests are tested by GitHub Actions).
 //
-//  Tag: develop <init.yaml version>-develop.<build>, staging <init.yaml version>-staging.<build>
+//  Tag: develop <init.yaml version>-develop.<build>, staging <init.yaml version>-staging.<build>,
+//  main <init.yaml version>-rc.<build>
 //  (image tag = chart version).
 //
 //  Agent needs: docker (+buildx), aws cli v2, git, helm. Deploy agent (label oan-ci-deploy): helm,
@@ -22,7 +27,8 @@
 //                                    (this one and Centre-for-Open-Societal-Systems/oan_messaging_service)
 //    oan-dev-kubeconfig              file: kubeconfig of the dev deployer
 //    oan-qa-kubeconfig               file: kubeconfig of the staging deployer
-//    oan-helm-fork-token             username + token with push access to oan-helm (chart publish)
+//    oan-helm-fork-token             username + token with push access to oan-helm (chart publish, UAT release
+//                                    pull request)
 //  `aws ecr get-login-password` uses the agent's AWS identity, which needs ECR push on ECR_REPO.
 //
 //  The connector: this build installs Centre-for-Open-Societal-Systems/oan_messaging_service, which keeps the
@@ -152,6 +158,39 @@ pipeline {
           withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
             sh 'python3 ci/package_chart.py gateway-publish'
           }
+        }
+      }
+    }
+
+    // main equals staging, so its image and charts exist already: they only get the -rc version. Merging the pull
+    // request approves the release; oan-helm's environments/ati/install/campaigns.sh
+    // then installs it with helm/environments/uat.
+    stage('Release candidate charts') {
+      when { branch 'main' }
+      steps {
+        script {
+          env.IMMUTABLE_TAG = sh(returnStdout: true, script: 'python3 ci/package_chart.py version').trim()
+          env.SOURCE_COMMIT = sh(returnStdout: true, script: 'git rev-parse --verify HEAD').trim()
+          env.COMMIT_SUBJECT = sh(returnStdout: true, script: 'git log -1 --pretty=%s').trim()
+          // The workspace holds main only; promote needs the staging and develop commits the chart index names.
+          withCredentials([gitUsernamePassword(credentialsId: scm.userRemoteConfigs[0].credentialsId, gitToolName: 'Default')]) {
+            sh 'git fetch --quiet --no-tags origin +refs/heads/staging:refs/remotes/origin/staging +refs/heads/develop:refs/remotes/origin/develop'
+          }
+        }
+        sh 'python3 ci/package_chart.py promote'
+        sh 'python3 ci/package_chart.py gateway-package'
+        withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+          sh 'python3 ci/package_chart.py publish'
+          sh 'python3 ci/package_chart.py gateway-publish'
+        }
+      }
+    }
+
+    stage('UAT release pull request') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+          sh 'python3 ci/package_chart.py release-uat'
         }
       }
     }

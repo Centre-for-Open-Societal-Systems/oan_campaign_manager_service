@@ -1,0 +1,32 @@
+# Values for the oan-campaigns-gateway chart (apisix/k8s) on UAT: ATI's oan-cluster. Release
+# `campaigns-gateway`, namespace `campaigns`. Installed after the app by oan-helm's
+# environments/ati/install/campaigns.sh.
+#
+# Path of a request: Traefik (HTTPS ends here) -> Istio -> ati-platform route campaigns-service-oan (oan-helm
+# environments/ati/values/ati-platform.yaml, ingress.routes) -> APISIX -> these routes -> Frappe.
+
+ingressClassName: apisix
+
+hosts:
+  - campaigns-service-oan.ati.gov.et
+
+# Frappe site name, sent as Host. Must equal frappe.jobs.createSite.siteName in oan-campaigns-service.yaml.
+siteName: campaigns-service-oan.ati.gov.et
+
+# Rate-limit counters of the oan_auth_service routes: the Redis of the APISIX release.
+redis:
+  host: apisix-redis-master.api6-gateway.svc.cluster.local
+
+web:
+  serviceName: campaigns-frappe-gunicorn
+  externalHosts: []
+  port: 8000
+
+# The portal is the only browser origin.
+corsOriginRegexes:
+  - https://campaigns-oan\.ati\.gov\.et
+
+# Off: this chart's desk route redirects plain HTTP to HTTPS, and APISIX only gets plain HTTP behind
+# Traefik, so it would loop. The desk needs an ati-platform route straight to campaigns-frappe:8080.
+desk:
+  enabled: false
