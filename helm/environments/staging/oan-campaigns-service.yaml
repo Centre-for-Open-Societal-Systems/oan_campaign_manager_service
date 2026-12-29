@@ -45,8 +45,15 @@ frappe:
       # Fill in: the site name (the public host of the API).
       siteName: campaigns-service.qa.oanstaging.com
 
+# QA sends through the real 8028 gateway, like the grievance service. The secret
+# `oan-campaigns-messaging` holds `client_secret` and `client_key`; the client certificate and CA
+# stay in OAN Messaging Settings (a field left out here keeps what the site has).
+messagingSettings:
+  enabled: 1
+  base_url: https://8028.et:3400/sms-api/v1
+
 fake8028:
-  enabled: true
+  enabled: false
   s3:
     bucket: a2c-webhook
     prefix: fake-8028/
