@@ -3116,30 +3116,30 @@ components:
           minLength: 1
           type: string
         text:
+          maxLength: 500
+          minLength: 1
+          type: string
           default: null
           description: The SMS text (mutually exclusive with template). Must fit one SMS part (160 GSM-7
             characters, 70 otherwise)
-          maxLength: 500
-          minLength: 1
           nullable: true
-          type: string
         template:
-          default: null
-          description: Server-side SMS template key (e.g. consent_otp or consent_otp_short). Mutually exclusive
-            with text
-          nullable: true
           pattern: ^[a-z0-9][a-z0-9_.\-]{0,63}$
           type: string
+          default: null
+          description: Server-side SMS template key (e.g. consent_otp or consent_otp_short). Mutually
+            exclusive with text
+          nullable: true
         params:
           additionalProperties:
             anyOf:
             - type: string
             - type: integer
-          default: null
-          description: Template parameters (code is required; e.g. code, partner, minutes). Only valid with
-            template
-          nullable: true
           type: object
+          default: null
+          description: Template parameters (code is required; e.g. code, partner, minutes). Only valid
+            with template
+          nullable: true
         source_reference:
           description: The caller's own reference for the message, for support; never the text
           pattern: ^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$
