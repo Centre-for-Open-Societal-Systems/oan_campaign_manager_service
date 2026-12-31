@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 
 import frappe
 from oan_auth_service.api.utils import api_doc, require_permission, validate_request
-from pydantic import AwareDatetime, Field, StringConstraints
+from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from oan_campaigns import sms_requests
 from oan_campaigns.rest.v1._common import TIER_MESSAGES, Body, route
@@ -27,14 +27,33 @@ class SmsRequest(Body):
 	recipient: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)] = Field(
 		description="Ethiopian mobile number, +2519..., 09... or 07..."
 	)
-	text: Annotated[str, StringConstraints(min_length=1, max_length=500)] = Field(
-		description="The SMS. It must fit one SMS part (160 GSM-7 characters, 70 otherwise)"
+	text: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = Field(
+		default=None,
+		description="The SMS text (mutually exclusive with template). Must fit one SMS part (160 GSM-7 characters, 70 otherwise)",
+	)
+	template: Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_.\-]{0,63}$")] | None = Field(
+		default=None,
+		description="Server-side SMS template key (e.g. consent_otp or consent_otp_short). Mutually exclusive with text",
+	)
+	params: dict[str, str | int] | None = Field(
+		default=None,
+		description="Template parameters (code is required; e.g. code, partner, minutes). Only valid with template",
 	)
 	source_reference: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$")] = (
 		Field(description="The caller's own reference for the message, for support; never the text")
 	)
 	purpose: Literal["otp"] = Field(description="Only one-time codes are sent through this endpoint")
 	expires_at: AwareDatetime = Field(description="When the code stops being valid; it is not sent after")
+
+	@model_validator(mode="after")
+	def _check_text_or_template(self):
+		has_text = self.text is not None
+		has_template = self.template is not None
+		if has_text == has_template:
+			raise ValueError("Provide exactly one of 'text' or 'template'")
+		if has_text and self.params is not None:
+			raise ValueError("'params' can only be used with 'template'")
+		return self
 
 
 def _error(status: int, code: str, message: str, errors: list[dict] | None = None) -> dict:

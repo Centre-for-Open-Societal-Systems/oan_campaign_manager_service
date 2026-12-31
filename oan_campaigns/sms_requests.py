@@ -22,6 +22,7 @@ from oan_messaging_service.outbox import mask_recipient
 from oan_messaging_service.sms import clean_mobile, fits_one_sms
 from oan_messaging_service.sms_hook import SmsNotSent, send_sms
 
+from oan_campaigns import sms_templates
 from oan_campaigns.bot import crypto
 
 DOCTYPE = "OAN SMS Request"
@@ -78,9 +79,19 @@ def _replay(row, fingerprint: str) -> tuple[int, dict]:
 
 
 def submit(
-	key: str, recipient: str, text: str, source_reference: str, purpose: str, expires_at: datetime
+	key: str,
+	recipient: str,
+	source_reference: str,
+	purpose: str,
+	expires_at: datetime,
+	text: str | None = None,
+	template: str | None = None,
+	params: dict[str, str | int] | None = None,
 ) -> tuple[int, dict]:
-	"""Send one SMS once. Returns (202, body) for a new request and (200, body) for a replay."""
+	"""Send one SMS once. Returns (202, body) for a new request and (200, body) for a replay.
+
+	Accepts either raw ``text`` or a server-side ``template`` key with ``params``.
+	"""
 	phone = clean_mobile(recipient)
 	if phone is None:
 		raise SmsRequestError(
@@ -89,19 +100,37 @@ def submit(
 			"Not an Ethiopian mobile number",
 			[_item("invalid_et_mobile", "recipient")],
 		)
-	if not fits_one_sms(text):
+	has_text = text is not None
+	has_template = template is not None
+	if has_text == has_template:
 		raise SmsRequestError(
 			422,
 			"validation_failed",
-			"The text does not fit one SMS",
-			[_item("too_long_for_single_sms", "text")],
+			"Provide exactly one of 'text' or 'template'",
+			[_item("invalid", "text" if has_text else "template")],
 		)
+	if template is not None:
+		try:
+			rendered_text = sms_templates.render(template, params)
+		except sms_templates.TemplateError as exc:
+			raise SmsRequestError(422, exc.code, exc.message, exc.errors) from None
+		payload_content: dict = {"template": template, "params": params or {}}
+	else:
+		if not fits_one_sms(text):
+			raise SmsRequestError(
+				422,
+				"validation_failed",
+				"The text does not fit one SMS",
+				[_item("too_long_for_single_sms", "text")],
+			)
+		rendered_text = text
+		payload_content = {"text": text}
 	expires_at = get_datetime(expires_at).astimezone(ZoneInfo(get_system_timezone())).replace(tzinfo=None)
 	fingerprint = crypto.sms_request_fingerprint(
 		json.dumps(
 			{
 				"recipient": phone,
-				"text": text,
+				**payload_content,
 				"source_reference": source_reference,
 				"purpose": purpose,
 				"expires_at": expires_at.isoformat(),
@@ -140,7 +169,7 @@ def submit(
 	frappe.db.commit()  # nosemgrep -- the key is stored before 8028 is called, so a retry cannot send twice
 
 	try:
-		send_sms(phone, text, success_msg=False)
+		send_sms(phone, rendered_text, success_msg=False)
 	except SmsNotSent:
 		frappe.db.set_value(DOCTYPE, key, "status", "failed")
 		frappe.db.commit()  # nosemgrep -- the failure stays on record for replays of this key

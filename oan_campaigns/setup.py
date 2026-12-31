@@ -49,23 +49,27 @@ def ensure_consent_manager_user() -> str:
 def after_install() -> None:
 	from oan_campaigns.bot.templates import ensure_templates
 	from oan_campaigns.integration_admin import ensure_role
+	from oan_campaigns.sms_templates import ensure_templates as ensure_sms_templates
 
 	ensure_roles()
 	ensure_consent_manager_user()
 	ensure_role()
 	ensure_templates()
+	ensure_sms_templates()
 
 
 def after_migrate() -> None:
 	from oan_campaigns.bot.templates import ensure_templates
 	from oan_campaigns.bot.webhook import ensure_secret
 	from oan_campaigns.integration_admin import ensure_role
+	from oan_campaigns.sms_templates import ensure_templates as ensure_sms_templates
 
 	ensure_roles()
 	ensure_consent_manager_user()
 	ensure_role()
 	ensure_secret()
 	ensure_templates()
+	ensure_sms_templates()
 
 
 def generate_consent_manager_keys() -> str:
